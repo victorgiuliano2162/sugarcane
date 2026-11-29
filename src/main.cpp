@@ -23,11 +23,12 @@
 
 static const char* TAG = "MAIN";
 
-// Tamanho do tensor de entrada (160 x 160 x 3 bytes = 76.800 bytes)
-static const size_t TENSOR_SIZE = 160 * 160 * 3;
+// Tamanho máximo do tensor de entrada suportado no Double Buffer PSRAM (224 x 224 x 3 = 150.528 bytes)
+static const size_t MAX_TENSOR_SIZE = kMaxModelTensorBytes;
 
 struct DecodedJob {
     int8_t* tensor_buf;
+    size_t tensor_bytes;
     uint32_t decode_time_ms;
     bool decode_ok;
     int ws_fd;
@@ -42,6 +43,16 @@ static uint32_t s_inspection_counter = 0;
 static float s_last_fps = 0.0f;
 static SemaphoreHandle_t s_csv_mutex = NULL;
 static const char* CSV_LOG_PATH = "/storage/inspections.csv";
+static volatile bool s_benchmark_mode = false;
+
+void set_benchmark_mode(bool enabled) {
+    s_benchmark_mode = enabled;
+    ESP_LOGI(TAG, "Modo Benchmark (sem gravacao LittleFS): %s", enabled ? "ATIVADO" : "DESATIVADO");
+}
+
+bool get_benchmark_mode() {
+    return s_benchmark_mode;
+}
 
 bool csv_lock(TickType_t timeout) {
     if (!s_csv_mutex) return false;
@@ -163,8 +174,12 @@ void decode_task(void* pvParameters) {
             // Obtém um buffer livre do pool na Octal PSRAM
             xQueueReceive(free_tensor_queue, &tensor_buf, portMAX_DELAY);
 
+            int target_w = classifier_get_input_width();
+            int target_h = classifier_get_input_height();
+            size_t expected_bytes = (size_t)target_w * (size_t)target_h * 3;
+
             unsigned long start_decode = esp_timer_get_time() / 1000;
-            bool decode_ok = process_jpeg(req.image_buffer, req.image_size, tensor_buf);
+            bool decode_ok = process_jpeg(req.image_buffer, req.image_size, tensor_buf, target_w, target_h);
             unsigned long decode_time = (esp_timer_get_time() / 1000) - start_decode;
 
             // Libera o JPEG bruto da memória imediatamente
@@ -172,6 +187,7 @@ void decode_task(void* pvParameters) {
 
             DecodedJob job = {
                 .tensor_buf = tensor_buf,
+                .tensor_bytes = expected_bytes,
                 .decode_time_ms = (uint32_t)decode_time,
                 .decode_ok = decode_ok,
                 .ws_fd = req.ws_fd
@@ -198,14 +214,30 @@ void inference_task(void* pvParameters) {
     while (true) {
         if (xQueueReceive(decoded_queue, &job, portMAX_DELAY)) {
             if (job.decode_ok) {
-                // Copia dados para a entrada do modelo
-                memcpy(classifier_get_input_ptr(), job.tensor_buf, TENSOR_SIZE);
+                float temp = get_chip_temperature();
+                bool run_ok = false;
+                if (classifier_lock(10000)) {
+                    size_t model_in_bytes = classifier_get_input_bytes();
+                    int8_t* in_ptr = classifier_get_input_ptr();
+                    if (in_ptr && job.tensor_bytes == model_in_bytes) {
+                        memcpy(in_ptr, job.tensor_buf, model_in_bytes);
+                        xQueueSend(free_tensor_queue, &job.tensor_buf, portMAX_DELAY);
+                        // Inferência acelerada com SIMD + SRAM Scratch + Fork-Join Dual-Core
+                        run_ok = classifier_run(job.decode_time_ms, temp);
+                    } else {
+                        xQueueSend(free_tensor_queue, &job.tensor_buf, portMAX_DELAY);
+                        ESP_LOGW(TAG, "Frame descartado por troca de resolucao em voo (%u vs %u B)",
+                                 (unsigned)job.tensor_bytes, (unsigned)model_in_bytes);
+                    }
+                    classifier_unlock();
+                } else {
+                    xQueueSend(free_tensor_queue, &job.tensor_buf, portMAX_DELAY);
+                }
 
-                // Libera o buffer de volta ao pool IMEDIATAMENTE!
-                xQueueSend(free_tensor_queue, &job.tensor_buf, portMAX_DELAY);
-
-                // Inferência acelerada com SIMD + SRAM Scratch + Fork-Join Dual-Core
-                classifier_run(job.decode_time_ms);
+                if (!run_ok) {
+                    web_server_send_ws_text(job.ws_fd, "{\"status\":\"erro\",\"mensagem\":\"Falha ou troca de modelo durante inferencia\"}");
+                    continue;
+                }
 
                 // Coleta resultados top-1
                 const char* top_class = classifier_get_top_label();
@@ -215,14 +247,15 @@ void inference_task(void* pvParameters) {
                 if (total_ms > 0) {
                     s_last_fps = 1000.0f / (float)total_ms;
                 }
-                float temp = get_chip_temperature();
 
                 // Coleta coordenadas reais do receptor GPS NEO-6M (ou 0.0 quando sem fix)
                 GpsState gps = {};
                 gps_get_state(&gps);
 
-                // Registra no arquivo de auditoria CSV sob mutex
-                uint32_t insp_id = log_inspection(top_class, top_score, job.decode_time_ms, inf_ms, temp, gps.lat, gps.lon, gps.alt_m);
+                // Registra no arquivo de auditoria CSV sob mutex (pula em benchmark_mode para evitar desgaste/jitter no LittleFS)
+                uint32_t insp_id = s_benchmark_mode
+                    ? ++s_inspection_counter
+                    : log_inspection(top_class, top_score, job.decode_time_ms, inf_ms, temp, gps.lat, gps.lon, gps.alt_m);
 
                 // Responde ao cliente direto que enviou a foto
                 web_server_send_ws_text(job.ws_fd, classifier_get_json_results());
@@ -237,7 +270,7 @@ void inference_task(void* pvParameters) {
                     (unsigned long)get_current_timestamp(),
                     top_class,
                     top_score,
-                    (strcmp(top_class, "Healthy Leaves") != 0) ? "true" : "false",
+                    (strcmp(top_class, kHealthyClassLabel) != 0 && strcmp(top_class, "Healthy Leaves") != 0) ? "true" : "false",
                     gps.lat, gps.lon, gps.alt_m,
                     (unsigned long)job.decode_time_ms,
                     (unsigned long)inf_ms,
@@ -307,6 +340,9 @@ extern "C" void app_main() {
     init_csv_log();
     gps_neo6m_init();
     
+    // Pré-aloca buffers esp-nn em SRAM interna ANTES do Wi-Fi/LwIP para garantir blocos contíguos
+    classifier_prealloc_sram();
+
     wifi_init_auto();
 
     if (classifier_init()) {
@@ -314,9 +350,9 @@ extern "C" void app_main() {
         decoded_queue = xQueueCreate(2, sizeof(DecodedJob));
         free_tensor_queue = xQueueCreate(2, sizeof(int8_t*));
 
-        // Prealoca Double Buffer de tensores (2x 76,8 KB) na Octal PSRAM
+        // Prealoca Double Buffer de tensores (2x 150,5 KB para suportar até 224x224x3) na Octal PSRAM
         for (int i = 0; i < 2; i++) {
-            int8_t* buf = (int8_t*)heap_caps_malloc(TENSOR_SIZE, MALLOC_CAP_SPIRAM);
+            int8_t* buf = (int8_t*)heap_caps_malloc(MAX_TENSOR_SIZE, MALLOC_CAP_SPIRAM);
             if (!buf) {
                 ESP_LOGE(TAG, "Falha ao alocar buffer de tensor na PSRAM!");
             }

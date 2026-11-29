@@ -10,6 +10,7 @@
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
 #include "wifi_setup.h"
+#include "tflite_classifier.h"
 
 #ifndef CONFIG_SUGARCANE_WS_AUTH_TOKEN
 #define CONFIG_SUGARCANE_WS_AUTH_TOKEN "sugarcane"
@@ -20,6 +21,8 @@ extern QueueHandle_t inference_queue;
 extern bool csv_lock(TickType_t timeout);
 extern void csv_unlock();
 extern void csv_clear_history();
+extern void set_benchmark_mode(bool enabled);
+extern bool get_benchmark_mode();
 static httpd_handle_t server = NULL;
 static SemaphoreHandle_t s_ws_mutex = NULL;
 
@@ -205,17 +208,133 @@ static esp_err_t export_csv_handler(httpd_req_t *req) {
 // Handler: GET /api/status (JSON de telemetria básica)
 // ==============================================================
 static esp_err_t status_handler(httpd_req_t *req) {
-    char status_json[256];
+    char status_json[640];
     snprintf(status_json, sizeof(status_json),
-        "{\"status\":\"online\",\"wifi_mode\":\"%s\",\"ip\":\"%s\",\"rssi\":%d,\"psram_free\":%u,\"sram_free\":%u}",
+        "{\"status\":\"online\",\"wifi_mode\":\"%s\",\"ip\":\"%s\",\"rssi\":%d,"
+        "\"active_model\":\"%s\",\"input_w\":%d,\"input_h\":%d,\"num_classes\":%d,"
+        "\"benchmark_mode\":%s,"
+        "\"model_bytes\":%u,\"arena_used_bytes\":%u,\"arena_capacity_bytes\":%u,"
+        "\"sram_scratch_bytes\":%u,\"worker_scratch_bytes\":%u,\"worker_scratch_in_sram\":%s,"
+        "\"psram_free\":%u,\"sram_free\":%u,\"sram_min_free\":%u}",
         wifi_get_mode_str(),
         wifi_get_ip_str(),
         wifi_get_rssi(),
+        classifier_get_active_model(),
+        classifier_get_input_width(),
+        classifier_get_input_height(),
+        kModelNumClasses,
+        get_benchmark_mode() ? "true" : "false",
+        (unsigned int)classifier_get_model_size_bytes(),
+        (unsigned int)classifier_get_arena_used_bytes(),
+        (unsigned int)classifier_get_arena_capacity_bytes(),
+        (unsigned int)classifier_get_sram_scratch_bytes(),
+        (unsigned int)classifier_get_worker_scratch_bytes(),
+        classifier_is_worker_scratch_in_sram() ? "true" : "false",
         (unsigned int)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
-        (unsigned int)heap_caps_get_free_size(MALLOC_CAP_INTERNAL)
+        (unsigned int)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+        (unsigned int)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
     );
     httpd_resp_set_type(req, "application/json");
     return httpd_resp_send(req, status_json, HTTPD_RESP_USE_STRLEN);
+}
+
+// ==============================================================
+// Handler: POST /api/upload-model (Hot-Swap via HTTP: 1 modelo por vez)
+// ==============================================================
+static esp_err_t upload_model_handler(httpd_req_t *req) {
+    if (strlen(CONFIG_SUGARCANE_WS_AUTH_TOKEN) > 0) {
+        char token_hdr[96] = {0};
+        if (httpd_req_get_hdr_value_str(req, "X-Auth-Token", token_hdr, sizeof(token_hdr)) != ESP_OK ||
+            strcmp(token_hdr, CONFIG_SUGARCANE_WS_AUTH_TOKEN) != 0) {
+            httpd_resp_send_err(req, HTTPD_401_UNAUTHORIZED, "Invalid X-Auth-Token");
+            return ESP_FAIL;
+        }
+    }
+
+    const size_t kMaxModelUploadBytes = 4 * 1024 * 1024; // 4 MB
+    if (req->content_len <= 0 || req->content_len > kMaxModelUploadBytes) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid model size");
+        return ESP_FAIL;
+    }
+
+    const char* tmp_path = "/storage/model_mbnet_tmp.tflite";
+    const char* dst_path = "/storage/model_mbnet_int8.tflite";
+    FILE* f = fopen(tmp_path, "wb");
+    if (!f) {
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Failed to open LittleFS tmp");
+        return ESP_FAIL;
+    }
+
+    const size_t kBufSize = 4096;
+    char* buf = (char*)heap_caps_malloc(kBufSize, MALLOC_CAP_SPIRAM);
+    if (!buf) buf = (char*)malloc(kBufSize);
+    if (!buf) {
+        fclose(f);
+        remove(tmp_path);
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Out of memory");
+        return ESP_FAIL;
+    }
+
+    size_t remaining = req->content_len;
+    bool io_ok = true;
+    while (remaining > 0) {
+        size_t to_read = (remaining < kBufSize) ? remaining : kBufSize;
+        int received = httpd_req_recv(req, buf, to_read);
+        if (received <= 0) {
+            if (received == HTTPD_SOCK_ERR_TIMEOUT) continue;
+            io_ok = false;
+            break;
+        }
+        if (fwrite(buf, 1, (size_t)received, f) != (size_t)received) {
+            io_ok = false;
+            break;
+        }
+        remaining -= (size_t)received;
+    }
+    free(buf);
+    fclose(f);
+
+    if (!io_ok) {
+        remove(tmp_path);
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Upload failed");
+        return ESP_FAIL;
+    }
+
+    // Troca atomica sob mutex do classificador
+    if (!classifier_lock(15000)) {
+        remove(tmp_path);
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Classifier busy");
+        return ESP_FAIL;
+    }
+    remove(dst_path);
+    int ren_rc = rename(tmp_path, dst_path);
+    classifier_unlock();
+
+    if (ren_rc != 0 || !classifier_switch_model("model_mbnet_int8.tflite")) {
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Model load failed");
+        return ESP_FAIL;
+    }
+
+    char resp_json[512];
+    snprintf(resp_json, sizeof(resp_json),
+        "{\"status\":\"ok\",\"active_model\":\"%s\","
+        "\"input_w\":%d,\"input_h\":%d,\"model_bytes\":%u,\"arena_used_bytes\":%u,"
+        "\"sram_scratch_bytes\":%u,\"worker_scratch_bytes\":%u,\"worker_scratch_in_sram\":%s,"
+        "\"psram_free_bytes\":%u,\"sram_free_bytes\":%u,\"sram_min_free_bytes\":%u}",
+        classifier_get_active_model(),
+        classifier_get_input_width(),
+        classifier_get_input_height(),
+        (unsigned int)classifier_get_model_size_bytes(),
+        (unsigned int)classifier_get_arena_used_bytes(),
+        (unsigned int)classifier_get_sram_scratch_bytes(),
+        (unsigned int)classifier_get_worker_scratch_bytes(),
+        classifier_is_worker_scratch_in_sram() ? "true" : "false",
+        (unsigned int)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+        (unsigned int)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+        (unsigned int)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
+    );
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_send(req, resp_json, HTTPD_RESP_USE_STRLEN);
 }
 
 // ==============================================================
@@ -246,17 +365,74 @@ static esp_err_t ws_handler(httpd_req_t *req) {
             buf[ws_pkt.len] = '\0';
 
             if (ws_pkt.type == HTTPD_WS_TYPE_TEXT) {
-                // Trata comandos vindos do Vue com validacao de auth_token
+                // Trata comandos vindos do Vue/Scripts com validacao de auth_token
+                char expected_token[96];
+                snprintf(expected_token, sizeof(expected_token), "\"auth_token\":\"%s\"", CONFIG_SUGARCANE_WS_AUTH_TOKEN);
+                bool token_ok = (strlen(CONFIG_SUGARCANE_WS_AUTH_TOKEN) == 0) || (strstr((char*)buf, expected_token) != NULL);
+
                 if (strstr((char*)buf, "clear_history")) {
-                    char expected_token[96];
-                    snprintf(expected_token, sizeof(expected_token), "\"auth_token\":\"%s\"", CONFIG_SUGARCANE_WS_AUTH_TOKEN);
-                    if (strlen(CONFIG_SUGARCANE_WS_AUTH_TOKEN) > 0 && !strstr((char*)buf, expected_token)) {
+                    if (!token_ok) {
                         ESP_LOGW(TAG, "Tentativa de clear_history com auth_token invalido.");
                         web_server_send_ws_text(httpd_req_to_sockfd(req), "{\"status\":\"erro\",\"mensagem\":\"Token invalido\"}");
                     } else {
                         ESP_LOGW(TAG, "Comando clear_history autorizado. Truncando inspections.csv...");
                         csv_clear_history();
                         web_server_send_ws_text(httpd_req_to_sockfd(req), "{\"status\":\"ok\",\"msg\":\"Histórico limpo com sucesso\"}");
+                    }
+                } else if (strstr((char*)buf, "select_model")) {
+                    if (!token_ok) {
+                        ESP_LOGW(TAG, "Tentativa de select_model com auth_token invalido.");
+                        web_server_send_ws_text(httpd_req_to_sockfd(req), "{\"status\":\"erro\",\"cmd\":\"select_model\",\"mensagem\":\"Token invalido\"}");
+                    } else {
+                        const char* key = "\"model\":\"";
+                        char* p = strstr((char*)buf, key);
+                        char model_rel[96] = {0};
+                        if (p) {
+                            p += strlen(key);
+                            char* end = strchr(p, '"');
+                            if (end && (size_t)(end - p) < sizeof(model_rel)) {
+                                memcpy(model_rel, p, (size_t)(end - p));
+                                model_rel[end - p] = '\0';
+                            }
+                        }
+                        size_t mlen = strlen(model_rel);
+                        bool path_safe = (mlen > 7) && !strstr(model_rel, "..") && !strchr(model_rel, '\\') &&
+                                         model_rel[0] != '/' &&
+                                         (strcmp(model_rel + mlen - 7, ".tflite") == 0);
+                        if (!path_safe) {
+                            web_server_send_ws_text(httpd_req_to_sockfd(req), "{\"status\":\"erro\",\"cmd\":\"select_model\",\"mensagem\":\"Caminho de modelo invalido\"}");
+                        } else if (classifier_switch_model(model_rel)) {
+                            char resp_json[512];
+                            snprintf(resp_json, sizeof(resp_json),
+                                "{\"status\":\"ok\",\"cmd\":\"select_model\",\"active_model\":\"%s\","
+                                "\"input_w\":%d,\"input_h\":%d,\"model_bytes\":%u,\"arena_used_bytes\":%u,"
+                                "\"sram_scratch_bytes\":%u,\"worker_scratch_bytes\":%u,"
+                                "\"psram_free_bytes\":%u,\"sram_free_bytes\":%u,\"sram_min_free_bytes\":%u}",
+                                classifier_get_active_model(),
+                                classifier_get_input_width(),
+                                classifier_get_input_height(),
+                                (unsigned int)classifier_get_model_size_bytes(),
+                                (unsigned int)classifier_get_arena_used_bytes(),
+                                (unsigned int)classifier_get_sram_scratch_bytes(),
+                                (unsigned int)classifier_get_worker_scratch_bytes(),
+                                (unsigned int)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+                                (unsigned int)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                                (unsigned int)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
+                            );
+                            web_server_send_ws_text(httpd_req_to_sockfd(req), resp_json);
+                        } else {
+                            web_server_send_ws_text(httpd_req_to_sockfd(req), "{\"status\":\"erro\",\"cmd\":\"select_model\",\"mensagem\":\"Falha ao carregar modelo no TFLite Micro\"}");
+                        }
+                    }
+                } else if (strstr((char*)buf, "benchmark_mode")) {
+                    if (!token_ok) {
+                        web_server_send_ws_text(httpd_req_to_sockfd(req), "{\"status\":\"erro\",\"cmd\":\"benchmark_mode\",\"mensagem\":\"Token invalido\"}");
+                    } else {
+                        bool enable = (strstr((char*)buf, "\"enabled\":true") != NULL) || (strstr((char*)buf, "\"enabled\": true") != NULL);
+                        set_benchmark_mode(enable);
+                        char bresp[128];
+                        snprintf(bresp, sizeof(bresp), "{\"status\":\"ok\",\"cmd\":\"benchmark_mode\",\"enabled\":%s}", enable ? "true" : "false");
+                        web_server_send_ws_text(httpd_req_to_sockfd(req), bresp);
                     }
                 }
                 free(buf);
@@ -332,6 +508,16 @@ void web_server_start() {
             .is_websocket = false
         };
         httpd_register_uri_handler(server, &status_uri);
+
+        // 4b. Rota de upload hot-swap de modelo TFLite (1 modelo por vez)
+        httpd_uri_t upload_model_uri = {
+            .uri        = "/api/upload-model",
+            .method     = HTTP_POST,
+            .handler    = upload_model_handler,
+            .user_ctx   = NULL,
+            .is_websocket = false
+        };
+        httpd_register_uri_handler(server, &upload_model_uri);
 
         // 5. WebSocket
         httpd_uri_t ws_uri = {
