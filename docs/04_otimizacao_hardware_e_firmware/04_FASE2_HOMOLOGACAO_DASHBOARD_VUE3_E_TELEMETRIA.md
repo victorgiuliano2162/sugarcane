@@ -122,5 +122,5 @@ Com cabeçalhos HTTP `Cache-Control: public, max-age=86400, immutable`, o navega
 
 ## 5. Próximos Passos (Fase 3)
 
-1. **Recepção e Soldagem do Módulo GPS NEO-6M:** Conexão aos pinos `GPIO 17` (RX) e `GPIO 18` (TX) na UART1 para substituir as coordenadas simuladas pelas coordenadas físicas de voo por satélite.
+1. **Recepção e Soldagem do Módulo GPS NEO-6M:** Conexão na `UART2` aos pinos `GPIO 18` (RX, ligado ao TX do NEO-6M) e `GPIO 17` (TX, ligado ao RX do NEO-6M) para substituir as coordenadas simuladas pelas coordenadas físicas de voo por satélite.
 2. **Ensaios de Campo em Voo:** Acoplamento ao suporte do drone para avaliação da estabilidade do sinal Wi-Fi SoftAP e geração de mapas de infestação em talhões canavieiros de Pernambuco.

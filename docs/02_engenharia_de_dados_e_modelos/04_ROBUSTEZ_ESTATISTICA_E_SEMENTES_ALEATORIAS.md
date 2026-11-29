@@ -53,33 +53,35 @@ Durante o Quantization-Aware Training (Fase 3), a simulação de quantização e
 * Soluções que dependiam de valores decimais hipersensíveis (fruto de combinações casuais de uma semente) entram em colapso na conversão discreta.
 * O modelo só atinge convergência estável se atingir uma **bacia larga e plana (*flat minimum*)**, cuja robustez matemática independe de variações residuais nos pesos contínuos iniciais.
 
-### 3.4. Validação Exaustiva em Larga Escala no Hardware Físico
-Ao contrário de avaliações restritas a subconjuntos de 100 a 300 imagens, a validação empírica deste projeto foi conduzida sobre a totalidade do dataset no silício do ESP32-S3:
-* **9.269 amostras processadas via WebSocket** no microcontrolador (6.748 do dataset primário e 2.521 do conjunto de arquivo).
-* Acurácia medida de **92,43%** (6.237 acertos em 6.748 imagens).
+### 3.4. Validação em Larga Escala no Hardware Físico vs. Prova de Generalização (*Out-of-Sample*)
+A validação empírica deste projeto separa explicitamente o teste de estresse em silício da prova estatística de generalização:
+* **Stress Test em Silício (`9.269` amostras via WebSocket):** `6.748` do dataset primário bruto (`82,26%` = `5.551/6.748`, afetado pelas `614` colisões MD5 excluídas do treino `v08`) e `2.521` do conjunto *Archive*, validando estabilidade térmica e latência (`283,4 ms`).
+* **Avaliação *Out-of-Sample* Limpa (`val/`, $N = 1.076$):** **`89,41%`** (`962/1.076` acertos) na partição estratificada sem colisões MD5, e **`89,82%`** (`494/550`) no lote limpo em silício (`--clean`).
 
 ---
 
 ## 4. Demonstração Estatística: Limite do Erro Amostral
 
-A certeza estatística de um estimador de acurácia $\hat{p}$ é regida pela **Lei dos Grandes Números** e pelo **Teorema do Limite Central**. Para uma população finita sob ensaios de Bernoulli independentes, o Intervalo de Confiança (IC) de $95\%$ para a proporção populacional $p$ é dado pela fórmula assintótica de Wald (ou Wilson Score):
+A certeza estatística de um estimador de acurácia $\hat{p}$ é regida pela **Lei dos Grandes Números** e pelo **Teorema do Limite Central**. Para uma amostra *out-of-sample* independente sob ensaios de Bernoulli, o Intervalo de Confiança (IC) de $95\%$ para a proporção populacional $p$ é dado pela fórmula assintótica de Wald:
 
 $$\text{IC}_{95\%} = \hat{p} \pm Z_{\alpha/2} \cdot \sqrt{\frac{\hat{p}(1 - \hat{p})}{N}}$$
 
-Onde:
-* $\hat{p} = 0,9243$ (Acurácia medida = 92,43%)
-* $1 - \hat{p} = 0,0757$ (Taxa de erro medida = 7,57%)
-* $N = 6.748$ (Tamanho da amostra primária testada em hardware)
+Para a partição inédita de validação limpa `val/` do `v08`:
+* $\hat{p} = 0,8941$ (Acurácia medida = `89,41%`, `962/1.076`)
+* $1 - \hat{p} = 0,1059$ (Taxa de erro medida = `10,59%`)
+* $N = 1.076$ (Tamanho da amostra inédita sem colisões MD5)
 * $Z_{\alpha/2} = 1,96$ (Escore padrão normal para nível de confiança de 95%)
 
 Substituindo os valores empíricos:
 
-$$\text{Margem de Erro} = 1,96 \times \sqrt{\frac{0,9243 \times 0,0757}{6748}} = 1,96 \times \sqrt{\frac{0,06997}{6748}} = 1,96 \times 0,00322 \approx \pm 0,00631 \text{ (ou } \pm 0,63\%)$$
+$$\text{Margem de Erro} = 1,96 \times \sqrt{\frac{0,8941 \times 0,1059}{1.076}} = 1,96 \times 0,00938 \approx \pm 0,0184 \text{ (ou } \pm 1,84\%)$$
 
-$$\text{IC}_{95\%} = [91,80\%, \; 93,06\%]$$
+$$\text{IC}_{95\%} = [87,57\%, \; 91,25\%]$$
+
+*(De forma complementar, no lote limpo executado diretamente no silício do ESP32-S3 com $N = 550$ e $\hat{p} = 0,8982$, a margem é $\pm 2,53\%$, resultando em $\text{IC}_{95\%} = [87,29\%, \; 92,35\%]$.)*
 
 ### Interpretação Prática:
-Existe **95% de probabilidade estatística** de que a verdadeira acurácia do modelo embarcado esteja compreendida no intervalo estrito entre **91,80% e 93,06%**. A magnitude desse universo amostral elimina a hipótese de que o desempenho de ~92% tenha sido um artefato casual da semente `42`.
+Existe **95% de confiança estatística** de que a verdadeira acurácia de generalização *out-of-sample* do modelo `v08` esteja compreendida entre **87,57% e 91,25%** (compatível com os **89,82%** medidos no hardware ESP32-S3).
 
 ---
 
@@ -128,7 +130,7 @@ Se questionado pela banca examinadora:
 > 1. *Não treinamos a rede do zero: utilizamos **Transfer Learning** a partir do ImageNet, o que significa que mais de 90% dos pesos já iniciaram em uma região estável do espaço de parâmetros, restringindo a aleatoriedade ao classificador linear final;*
 > 2. *O dataset foi auditado por hash MD5 e dividido fisicamente de forma determinística (4.313 treino / 1.076 validação), eliminando variações no grau de dificuldade da partição de teste;*
 > 3. *O treinamento com **QAT** empurra a convergência para bacias largas e planas (*flat minima*), as quais são insensíveis a pequenas flutuações paramétricas;*
-> 4. *Mais importante: nossa validação empírica não se baseou em poucas dezenas de fotos, mas sim na **inferência real de mais de 6.700 imagens primárias no hardware do ESP32-S3**. Pelo Teorema do Limite Central, essa dimensão amostral assegura um intervalo de confiança de 95% com margem de erro de apenas $\pm 0,63\%$, comprovando que a acurácia de 92,43% reflete o desempenho genuíno do sistema embarcado."*
+> 4. *Mais importante: nossa validação empírica combinou a partição inédita limpa (`val/`, $N = 1.076$, acurácia `89,41%`, $\text{IC}_{95\%} = [87,57\%, 91,25\%]$) com o lote limpo no hardware ESP32-S3 ($N = 550$, `89,82%`) e o stress test contínuo de `9.269` imagens em silício físico, comprovando que o desempenho reflete a capacidade genuína de generalização do sistema embarcado."*
 
 ---
 

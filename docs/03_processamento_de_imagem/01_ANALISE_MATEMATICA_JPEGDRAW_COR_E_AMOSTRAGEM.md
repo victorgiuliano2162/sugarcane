@@ -4,8 +4,8 @@
 **Data:** 06/11/2026  
 **Arquivos Analisados:**
 - [`src/image_processor.cpp`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L11-L50)
-- [`include/image_processor.h`](file:///home/victor/projects/sugarcane/include/image_processor.h#L1-L26)
-- [`.pio/libdeps/esp32-s3-devkitm-1/JPEGDEC/src/jpeg.inl`](file:///home/victor/projects/sugarcane/.pio/libdeps/esp32-s3-devkitm-1/JPEGDEC/src/jpeg.inl#L3205-L3275)
+- [`src/image_processor.h`](file:///home/victor/projects/sugarcane/src/image_processor.h#L1-L26)
+- `.pio/libdeps/esp32-s3-devkitm-1/JPEGDEC/src/jpeg.inl` *(dependência local instalada após build do PlatformIO)*
 - [`data/model_mbnet_int8.tflite`](file:///home/victor/projects/sugarcane/data/model_mbnet_int8.tflite)
 
 ---
@@ -80,7 +80,7 @@ Na função [`ImageProcessor::decode_and_resize()`](file:///home/victor/projects
 jpeg.setPixelType(RGB565_LITTLE_ENDIAN);
 ```
 
-Ao decodificar a matriz DCT e converter de `YCbCr` para `RGB` em [`JPEGPixel2LE()`](file:///home/victor/projects/sugarcane/.pio/libdeps/esp32-s3-devkitm-1/JPEGDEC/src/jpeg.inl#L3205-L3219), o `JPEGDEC` descarta os bits menos significativos de cada canal para compactar o pixel em 16 bits (`5 bits R`, `6 bits G`, `5 bits B`):
+Ao decodificar a matriz DCT e converter de `YCbCr` para `RGB` em `JPEGPixel2LE()` (`.pio/libdeps/.../JPEGDEC/src/jpeg.inl`), o `JPEGDEC` descarta os bits menos significativos de cada canal para compactar o pixel em 16 bits (`5 bits R`, `6 bits G`, `5 bits B`):
 - **Canal R (5 bits):** $R_5 = \lfloor R_{8} / 8 \rfloor \in [0, 31]$ (perde 3 bits = 8 níveis por degrau)
 - **Canal G (6 bits):** $G_6 = \lfloor G_{8} / 4 \rfloor \in [0, 63]$ (perde 2 bits = 4 níveis por degrau)
 - **Canal B (5 bits):** $B_5 = \lfloor B_{8} / 8 \rfloor \in [0, 31]$ (perde 3 bits = 8 níveis por degrau)
@@ -118,9 +118,9 @@ $$R_{\text{zero}} = R_5 \ll 3 = 8 \cdot R_5, \quad G_{\text{zero}} = G_6 \ll 2 =
   Restaura a faixa dinâmica completa `[0, 255]` (`[-128, +127]`), reduz o MAE de cor de `2,83` para `1,93` e eleva o PSNR de cor de `37,1 dB` para **`40,3 dB` (+3,2 dB)**.
 
 - **Solução A2 — Decodificação Nativa 24-bit (`RGB8888`) no `JPEGDEC`:**
-  A biblioteca `JPEGDEC` possui suporte nativo ao modo `RGB8888` via `jpeg.setPixelType(RGB8888)`. Nesse modo, a função interna [`JPEGPixel2RGB()`](file:///home/victor/projects/sugarcane/.pio/libdeps/esp32-s3-devkitm-1/JPEGDEC/src/jpeg.inl#L3240-L3275) calcula `R`, `G` e `B` diretamente da matriz `YCbCr` em 8 bits puros por canal (`0xFFBBGGRR` em Little Endian), **sem jamais passar por `RGB565`**.
+  A biblioteca `JPEGDEC` possui suporte nativo ao modo `RGB8888` via `jpeg.setPixelType(RGB8888)`. Nesse modo, a função interna `JPEGPixel2RGB()` (`.pio/libdeps/.../JPEGDEC/src/jpeg.inl`, linhas 3240–3275) calcula `R`, `G` e `B` diretamente da matriz `YCbCr` em 8 bits puros por canal (`0xFFBBGGRR` em Little Endian), **sem jamais passar por `RGB565`**.
   - **Erro de quantização de cor:** **`0,00` (`PSNR = ∞ dB`)**.
-  - **Impacto de RAM:** Zero bytes extras! O buffer interno `usPixels` do objeto `JPEGDEC` já possui tamanho fixo (`MAX_BUFFERED_PIXELS = 2048` words); em `RGB8888`, a biblioteca simplesmente reduz `iMCUCount` pela metade (linhas 5109–5111 de [`jpeg.inl`](file:///home/victor/projects/sugarcane/.pio/libdeps/esp32-s3-devkitm-1/JPEGDEC/src/jpeg.inl#L5109-L5111)), invocando `JPEGDraw` duas vezes mais por linha de MCUs com precisão de 24 bits.
+  - **Impacto de RAM:** Zero bytes extras! O buffer interno `usPixels` do objeto `JPEGDEC` já possui tamanho fixo (`MAX_BUFFERED_PIXELS = 2048` words); em `RGB8888`, a biblioteca simplesmente reduz `iMCUCount` pela metade (linhas 5109–5111 de `jpeg.inl`), invocando `JPEGDraw` duas vezes mais por linha de MCUs com precisão de 24 bits.
 
 ---
 

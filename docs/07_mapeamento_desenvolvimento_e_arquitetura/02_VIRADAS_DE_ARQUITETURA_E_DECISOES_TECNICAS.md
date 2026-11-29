@@ -39,7 +39,7 @@ flowchart TD
 * **Problema / Sintoma:** O `Modo 0` (`RGB565 ZeroFill + Overwrite`) gerava viés DC de `-2,90 LSB`, perdia 96,74% das escritas por *Last-Pixel-Wins* (`PSNR 27,1 dB`) e executava 786.432 divisões inteiras por foto.
 * **Decisão:** Adotar a **Opção C (Modo 7)** em [src/image_processor.cpp](../../src/image_processor.cpp): decodificação nativa 24-bit (`RGB8888`), *Box Averaging* com arredondamento simétrico, LUTs `s_src_to_dst_x/y` na SRAM, *Scale Reduction* adaptativo no IDCT (`JPEG_SCALE_QUARTER` / `HALF`), `iWidthUsed` e compactação de `BoxAccumulator` de 16 B para 8 B (`200 KB` na PSRAM).
 * **Commits / Arquivos:** `95f7f06`, `2ce3aee`, `b1ea439`, `fde29aa` ([src/image_processor.cpp](../../src/image_processor.cpp)).
-* **Impacto:** `PSNR = ∞ dB`, `Bias = 0,00 LSB`, divisões reduzidas em `-99,77%` (786.432 → 1.792), decodificação reduzida de `1.032,4 ms` para `92,6–102,7 ms` (`-90,1%`).
+| **Impacto:** `PSNR = ∞ dB` (Modo 7 Full IDCT; pipeline ativo com `IDCT 1/4–1/2`), `Bias = 0,00 LSB`, divisões reduzidas em `-99,77%` (786.432 → 1.792), decodificação reduzida de `1.032,4 ms` para `92,6–102,7 ms` (`-90,1%`).
 
 ### Virada 4 — Engenharia de Dados (MD5) e Evolução Neural (`v07` → `v08` → `v09` → `v10`)
 * **Problema / Sintoma:** Classe `smut` travada em `4%–6%` no `v07` e colapso da CNN Customizada no QAT INT8 (`85,32%` F32 → `44,11%` INT8).
@@ -86,13 +86,13 @@ flowchart TD
 
 ## 3. Tabela Evolutiva das 6 Gerações do Sistema
 
-| Geração | Etapas / Commits | Arquitetura Chave | Inf (ms) | Dec (ms) | Total Chip (ms) | Vazão (img/s) | Acurácia Limpa |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **G1: Baseline** | E1 (`bee0b70`–`c18ed38`) | Single-Core, `v07`, Modo 0 (`RGB565`) | `626,6` | `814,0` | `1.440,6` | `0,63` | `82,36%` (`smut 6%`) |
-| **G2: Dual-Core** | E1 (`c18ed38`) | Pipeline Core 0/1 + Double Buffer PSRAM | `777,4` | `1.032,4` | `1.809,8` | `0,96` | `82,55%` |
-| **G3: SRAM + 240MHz** | E3–E4 (`244568c`, `b1ea439`) | Modo 7 + LUTs + `48KB/25KB` SRAM + Fork-Join + 240MHz + IDCT | `336,3` | `145,2` | `481,5` | `0,14`* | `83,09%` (bruto, `v07` Flash) |
-| **G4: PSRAM 80MHz + v08** | E5 (`fde29aa`, `61b3421`) | `uploadfs` v08 + PSRAM 80MHz DDR + `-O2` + BoxAcc 8B + `WIFI_PS_NONE` | **`283,4`** | **`92,6–102,7`** | **`376,0–386,1`** | **`1,77`** | **`89,82%`** (`smut 84%`) |
-| **G5: SPA + Telemetria** | E7 (`0ce608c`–`59b8da1`) | SPA Vue 3 (`89,1KB` gz) + SoftAP/mDNS + 1Hz + CSV + `s_ws_mutex` | `284,4` | `96,3` | `380,7` | `1,30` | `78,03%` (132 am.) |
-| **G6: Produção + CI** | E10 (`4ee611d`–`49d53a8`) | `WsWorkItem` + `s_csv_mutex` + NVS/Kconfig + GPS NEO-6M + Unity + CI | — | — | — | — | Compila em CI |
+| Geração | Etapas / Commits | Arquitetura Chave | Inf (ms) | Dec (ms) | Total Chip (ms) | Vazão (img/s) | Acurácia / Escopo Amostral |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| **G1: Baseline** | E1 (`bee0b70`–`c18ed38`) | Single-Core, `v07`, Modo 0 (`RGB565`) | `626,6` | `814,0` | `1.440,6` | `0,63` | `82,55%` chip / `82,36%` host (`550 brutas`, `smut 6%`/`4%`) |
+| **G2: Dual-Core** | E1 (`c18ed38`) | Pipeline Core 0/1 + Double Buffer PSRAM | `777,4` | `1.032,4` | `1.809,8` | `0,96` | `82,55%` (`550 brutas`, `v07`) |
+| **G3: SRAM + 240MHz** | E3–E4 (`244568c`, `b1ea439`) | Modo 7 + LUTs + `48KB/25KB` SRAM + Fork-Join + 240MHz + IDCT | `336,3` | `145,2` | `481,5` | `0,14`* | `83,09%` (`550 brutas`, `v07` retido na Flash) |
+| **G4: PSRAM 80MHz + v08** | E5 (`fde29aa`, `61b3421`) | `uploadfs` v08 + PSRAM 80MHz DDR + `-O2` + BoxAcc 8B + `WIFI_PS_NONE` | **`283,4`** | **`92,6–102,7`** | **`376,0–386,1`** | **`1,77`** | **`89,82%`** (`550 limpas`, `smut 84%`) / `82,26%` (`6.748` bruto) |
+| **G5: SPA + Telemetria** | E7 (`0ce608c`–`59b8da1`) | SPA Vue 3 (`89,1KB` gz) + SoftAP/mDNS + 1Hz + CSV + `s_ws_mutex` | `284,4` | `96,3` | `380,7` | `1,30` | `78,03%` (`132 limpas`, `100%` match c/ G4) |
+| **G6: Produção + CI** | E10 (`4ee611d`–`130f981`) | `WsWorkItem` + `s_csv_mutex` + NVS/Kconfig + GPS NEO-6M + Unity + CI | — | — | — | — | Compila em CI |
 
 *\*Na G3, a vazão de lote foi degradada por quedas TCP (`Errno 104`) do Wi-Fi Modem Sleep, sanadas na G4.*

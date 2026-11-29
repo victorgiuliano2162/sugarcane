@@ -57,7 +57,7 @@ flowchart TB
 
         subgraph CORE0["Core 0 (PRO_CPU @ 240 MHz)"]
             WS -->|"inference_queue (cap=5)"| DEC["decode_task (main.cpp)\n+ image_processor.cpp"]
-            DEC -->|"Modo 7: RGB8888 Nativo + BoxAvg\n+ LUTs SRAM (s_src_to_dst_x/y)"| ACC["BoxAccumulator (400 KB PSRAM)\n-> Tensor INT8 160x160x3 (76,8 KB)"]
+            DEC -->|"Modo 7: RGB8888 Nativo + BoxAvg\n+ LUTs SRAM (s_src_to_dst_x/y)"| ACC["BoxAccumulator (200 KB PSRAM)\n-> Tensor INT8 160x160x3 (76,8 KB)"]
             WORKER["esp_nn_worker (Prioridade Máxima-2)\nScratch Dedicado: 25 KB SRAM Interna"]
         end
 
@@ -124,7 +124,7 @@ storage,  data, spiffs,  ,        10M,
 Em [`sdkconfig.defaults`](file:///home/victor/projects/sugarcane/sdkconfig.defaults), destacam-se quatro configurações estruturais:
 
 1. **`CONFIG_SPIRAM=y` e `CONFIG_SPIRAM_MODE_OCT=y`:** Habilita a PSRAM externa de 8 MB em modo **Octal SPI** (8 linhas de dados paralelas em DDR/SDR), fornecendo largura de banda significativamente superior à PSRAM Quad SPI tradicional.
-2. **`CONFIG_SPIRAM_FETCH_INSTRUCTIONS=y` e `CONFIG_SPIRAM_RODATA=y`:** Durante a inicialização do chip (visível no log de boot em [`error.txt`](file:///home/victor/projects/sugarcane/error.txt#L49-L50): `mmu_psram: Read only data copied and mapped to SPIRAM` e `Instructions copied and mapped to SPIRAM`), a MMU copia os segmentos `.flash.text` (instruções executáveis) e `.flash.rodata` (constantes) da Flash para a Octal PSRAM.
+2. **`CONFIG_SPIRAM_FETCH_INSTRUCTIONS=y` e `CONFIG_SPIRAM_RODATA=y`:** Durante a inicialização do chip (observado no log serial de boot: `mmu_psram: Read only data copied and mapped to SPIRAM` e `Instructions copied and mapped to SPIRAM`), a MMU copia os segmentos `.flash.text` (instruções executáveis) e `.flash.rodata` (constantes) da Flash para a Octal PSRAM.
    * **Justificativa:** Evita *stalls* de CPU causados por leituras na Flash SPI e libera a cache de instruções para operar na velocidade da Octal PSRAM.
 3. **`CONFIG_SPIRAM_USE_MALLOC=y`:** Integra os ~7,2 MB restantes da PSRAM ao alocador padrão `malloc()`, enquanto reservas críticas de DMA permanecem protegidas na SRAM interna.
 4. **`CONFIG_FREERTOS_HZ=1000`:** Eleva a frequência do *tick* do escalonador FreeRTOS do padrão de 100 Hz (fatia de tempo de 10 ms) para **1000 Hz (fatia de 1 ms)**.
@@ -146,7 +146,7 @@ O projeto particiona explicitamente cada alocação entre essas duas memórias u
 | **`result_json`** | `1.024 B` (**1 KB**) | **SRAM Interna** (`.bss` estática) | [`tflite_classifier.cpp`](file:///home/victor/projects/sugarcane/src/tflite_classifier.cpp#L36) | Buffer estático pré-alocado para formatação da resposta JSON, eliminando `malloc`/`free` e fragmentação de heap a cada inferência. |
 | **`tensor_arena`** | `819.200 B` (**800 KB**) | **Octal PSRAM** (`MALLOC_CAP_SPIRAM`) | [`classifier_init()`](file:///home/victor/projects/sugarcane/src/tflite_classifier.cpp#L123) | O pico de ativações *ping-pong* das camadas iniciais de resolução $80 \times 80$ (Tensor 13 `[1,80,80,48]` de 300 KB + Tensor `[1,80,80,16]` de 100 KB) exige **~409 KB**, o que jamais caberia na SRAM interna. |
 | **`model_buffer`** | `639.272 B` (**~624 KB**) | **Octal PSRAM** (`MALLOC_CAP_SPIRAM`) | [`classifier_init()`](file:///home/victor/projects/sugarcane/src/tflite_classifier.cpp#L116) | Armazena o modelo FlatBuffer lido do LittleFS em RAM contígua para leitura sequencial rápida de pesos. |
-| **`s_box_acc`** (`BoxAccumulator[25600]`) | `409.600 B` (**400 KB**) | **Octal PSRAM** (`MALLOC_CAP_SPIRAM`, `alignas(16)`) | [`ensure_box_accumulator_allocated()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L56-L71) | Acumula somas de 32 bits (`sum_r`, `sum_g`, `sum_b`) e contagem (`count`) para os 25.600 blocos do *Box Averaging*. O alinhamento de 16 bytes garante que cada struct caiba exatamente em uma meia linha de cache sem cruzar fronteiras. |
+| **`s_box_acc`** (`BoxAccumulator[25600]`) | `204.800 B` (**200 KB**) | **Octal PSRAM** (`MALLOC_CAP_SPIRAM`, `alignas(8)`) | [`ensure_box_accumulator_allocated()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L61-L76) | Acumula somas de 16 bits (`uint16_t sum_r, sum_g, sum_b, count`) para os 25.600 blocos do *Box Averaging* (compactado de 400 KB para 200 KB na Fase 1, dobrando a densidade em cache L1). |
 | **Pool *Double Buffer* de Tensores** (`2 × TENSOR_SIZE`) | `153.600 B` (**150 KB**) | **Octal PSRAM** (`MALLOC_CAP_SPIRAM`) | [`app_main()`](file:///home/victor/projects/sugarcane/src/main.cpp#L135-L141) | Dois buffers de `76.800 B` (`160×160×3`) gerenciados pela fila `free_tensor_queue`, permitindo desacoplar a decodificação no Core 0 da inferência no Core 1. |
 | **Payload JPEG WebSocket** (`ws_pkt.payload`) | Variável (~30–150 KB) | **Octal PSRAM** (`MALLOC_CAP_SPIRAM`) | [`ws_handler()`](file:///home/victor/projects/sugarcane/src/web_server.cpp#L23) | Alocado sob demanda ao receber o pacote binário na rede e liberado imediatamente após a descompressão JPEG em [`decode_task()`](file:///home/victor/projects/sugarcane/src/main.cpp#L66). |
 
@@ -297,7 +297,7 @@ O código-fonte preserva três implementações de engenharia completas e docume
 2. **Eliminação de 786.432 Divisões Inteiras via LUT em SRAM ([`build_src_to_dst_lut()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L45-L54)):**
    Antes de iniciar `jpeg.decode()`, pré-calcula os vetores `s_src_to_dst_x[w]` e `s_src_to_dst_y[h]` na SRAM interna (apenas $768 + 1024 = 1.792$ divisões por foto). Dentro do callback [`JPEGDraw_OptionC_BoxAvg_RGB8888()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L229-L265), o cálculo `(src_x * 160) / original_w` (executado $786.432$ vezes) é substituído por uma leitura direta de array `s_src_to_dst_x[src_x]`, reduzindo o overhead de tempo do `Modo 7` de **$+21,4\%$ para apenas $+5,6\%$**!
 3. **Integração de Área com Arredondamento Simétrico ([`finalize_box_average_to_tensor()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L73-L88)):**
-   Cada célula `k` das $25.600$ posições acumula `sum_r`, `sum_g`, `sum_b` e `count` na estrutura alinhada em 16 bytes [`BoxAccumulator`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L26-L32). Ao final do frame, calcula a média aritmética arredondada ao inteiro mais próximo adicionando metade do divisor (`c >> 1`) antes da divisão inteira e aplica a quantização afim `int8`:
+   Cada célula `k` das $25.600$ posições acumula `sum_r`, `sum_g`, `sum_b` e `count` (`uint16_t`) na estrutura compacta de 8 bytes (`alignas(8)`) [`BoxAccumulator`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L32-L37). Ao final do frame, calcula a média aritmética arredondada ao inteiro mais próximo adicionando metade do divisor (`c >> 1`) antes da divisão inteira e aplica a quantização afim `int8`:
    ```cpp
    uint8_t r = (uint8_t)((s_box_acc[k].sum_r + (c >> 1)) / c);
    uint8_t g = (uint8_t)((s_box_acc[k].sum_g + (c >> 1)) / c);
@@ -391,7 +391,7 @@ Em [`src/web_server.cpp`](file:///home/victor/projects/sugarcane/src/web_server.
    A API oferece tanto [`web_server_send_ws_text()`](file:///home/victor/projects/sugarcane/src/web_server.cpp#L296) (resposta unívoca ao cliente originador) quanto [`web_server_broadcast_ws_text()`](file:///home/victor/projects/sugarcane/src/web_server.cpp#L306) (difusão de telemetria a 1 Hz e alertas de diagnóstico para múltiplos navegadores simultâneos).
 
 ### 7.4. Telemetria Contínua e Registro Histórico de Missão em CSV ([`src/main.cpp`](file:///home/victor/projects/sugarcane/src/main.cpp))
-* **Tarefa de Telemetria Periódica:** Executada a cada 1 segundo no Core 0 (`telemetry_task`), empacota uptime, temperatura do chip obtida via sensor térmico de silício (`temperature_sensor`), memória livre e telemetria GPS estimada.
+* **Tarefa de Telemetria Periódica:** Executada a cada 1 segundo no Core 0 (`telemetry_task`), empacota uptime, temperatura do chip obtida via sensor térmico de silício (`temperature_sensor`), memória livre e telemetria GPS real via [`src/gps_neo6m.cpp`](file:///home/victor/projects/sugarcane/src/gps_neo6m.cpp) (`UART_NUM_2`, `RX=GPIO 18`, `TX=GPIO 17`, `$GxGGA`).
 * **Auditoria Fitopatológica:** A função `log_inspection()` persiste continuamente no LittleFS (`/storage/inspections.csv`) o registro com índice sequencial, timestamp epoch, coordenadas de latitude/longitude, altitude, classe detectada, nível de certeza, temperatura interna e tempos de decodificação e inferência.
 
 ---
@@ -476,9 +476,9 @@ O repositório conta com três ferramentas em Python para validação local e em
 #### B. Evolução de Acurácia, Confiança e Qualidade de Sinal (`v07` vs. `v08` + `Modo 7 RGB8888 BoxAvg`)
 *(Avaliação consolidada em 13.104 inferências — fontes: [`RELATORIO_COMPARATIVO_JPEGDRAW.md`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md) e [`RELATORIO_COMPARATIVO_JPEGDRAW_V08.md`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md))*
 
-| Cenário / Métrica Avaliada | Baseline Inicial (`v07` + `Modo 0: RGB565 Overwrite`) | Intermediário (`v08` + `Modo 0: RGB565 Overwrite`) | **Estado Atual Ativo (`v08` + `Opção C / Modo 7: RGB8888 BoxAvg`)** | Ganho Total Consolidado |
+| Cenário / Métrica Avaliada | Baseline Inicial (`v07` + `Modo 0`, `550 brutas`) | Intermediário (`v08` + `Modo 0`, `550 limpas`) | **Estado Atual Ativo (`v08` + `Modo 7: RGB8888 BoxAvg`, `550 limpas`)** | Ganho Total Consolidado |
 | :--- | :---: | :---: | :---: | :---: |
-| **Acurácia Global (550 Amostras Limpas)** | `82,36%` (`453/550`) | `89,27%` (`491/550`) | **`91,09%` (`501/550`)** | **$+8,73\%$ (+48 acertos)** |
+| **Acurácia Global (ver datasets acima)** | `82,36%` (`453/550` brutas) | `89,27%` (`491/550` limpas) | **`91,09%` (`501/550` limpas no host)** | **$+8,73\text{ p.p.}$** *(inclui `v07 -> v08` + `--clean`)* |
 | **Confiança Média nas Predições** | `79,13%` | `81,98%` | **`86,20%`** | **$+7,07\text{ p.p.}$ de certeza** |
 | **Acurácia no Conjunto de Validação Inédito (`val/` = 1.076 imgs)** | — | `83,46%` (`898/1.076`) | **`89,41%` (`962/1.076`)** | **$+5,95\%$ (+64 acertos em fotos inéditas)** |
 | **Acurácia na Classe `smut` (Carvão)** | `4,0%` (`2/50`) | `88,0%` (`44/50`) | **`84,0%` (`42/50` limpo) / `85,7%` (`val/`)** | **$21\times$ mais acertos (+80,0%)** |

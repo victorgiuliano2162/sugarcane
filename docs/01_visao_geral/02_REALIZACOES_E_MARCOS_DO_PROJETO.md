@@ -34,7 +34,7 @@ Este documento mapeia detalhadamente todo o esforço de engenharia, ciência de 
 *Notebooks de referência:* [`notebooks/cane_disease_esp32s3_v07.ipynb`](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v07.ipynb) e [`notebooks/cane_disease_esp32s3_v08.ipynb`](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v08.ipynb)
 
 - **Linha de Base no Notebook `v07`:**
-  - Comparativo entre Modelo A (CNN Customizada de 4 blocos: 16 $\rightarrow$ 32 $\rightarrow$ 64 $\rightarrow$ 128 filtros) e Modelo B (MobileNetV2 $\alpha = 0,35$).
+  - Comparativo entre Modelo A (CNN Customizada de 4 blocos: `32 -> 64 -> 128 -> 256` filtros) e Modelo B (MobileNetV2 $\alpha = 0,35$).
   - Uso de `Conv2D(use_bias=False) -> BatchNormalization -> ReLU` para viabilizar *BatchNorm Folding*.
   - Identificação de limitações: aninhamento funcional de grafos que impedia a inserção uniforme de nós `FakeQuant` pelo TFMOT, normalização interna que adicionava nós redundantes de dequantização no TFLite, e instabilidade de métricas nas primeiras épocas do QAT.
 - **Engenharia de Grafo Flat no Notebook `v08`:**
@@ -47,10 +47,8 @@ Este documento mapeia detalhadamente todo o esforço de engenharia, ciência de 
 - **Paridade Matemática com o Hardware (`interpolation="area"`):**
   - Substituição da interpolação bilinear padrão do Keras por `interpolation="area"` no carregamento de imagens do `tf.data`.
   - Eliminação de discrepâncias de amostragem entre o treinamento no host e o *Box Averaging* executado no firmware embarcado.
-- **Nova Cabeça de Classificação Dual-Pooling:**
-  - Substituição do pooling simples por concatenação de pooling médio e máximo:
-    `layers.Concatenate()([layers.GlobalAveragePooling2D()(x), layers.GlobalMaxPooling2D()(x)])`.
-  - Captura conjunta de informações contextuais da folha (média global) e picos de ativação de lesões necróticas localizadas (máximo global).
+- **Cabeça de Classificação Enxuta (`GAP -> Dropout(0.30) -> Dense(11)`):**
+  - Embora *Dual-Pooling* tenha sido avaliado como proposta, o modelo final `v08` exportado na Célula 14 manteve `GlobalAveragePooling2D + Dropout(0.30) + Dense(11)` para usar exclusivamente os 6 operadores acelerados pelo `MicroMutableOpResolver<6>` (`ADD`, `CONV_2D`, `DEPTHWISE_CONV_2D`, `FULLY_CONNECTED`, `MEAN`, `SOFTMAX`).
 - **Função de Perda Avançada (Focal Loss) e Ponderação de Classes Suavizada:**
   - Adoção de `CategoricalFocalCrossentropy(alpha=class_weights, gamma=2.0, label_smoothing=0.02)`.
   - Foco de gradiente em classes com sintomas foliares sutis (`Brown Spot`, `BrownRust`, `Yellow Leaf`).
@@ -86,7 +84,7 @@ Este documento mapeia detalhadamente todo o esforço de engenharia, ciência de 
   - `Modo 7`: `RGB8888 Nativo + BoxAvg` (Padrão ouro físico: decodificação de 24 bits sem truncamento, média aritmética completa e quantização exata, alcançando $\text{Bias} = 0,00$, $\text{RMSE} = 0,00$ e $\text{PSNR} = \infty\text{ dB}$).
 - **Engenharia de Otimização da Opção C (`Modo 7`) em C++ no ESP32-S3:**
   - **Eliminação de Divisões Inteiras em Tempo de Execução:** Pré-cálculo das tabelas de coordenadas `s_src_to_dst_x` e `s_src_to_dst_y` na SRAM interna em [`build_src_to_dst_lut()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L45-L54). Redução de 786.432 divisões para apenas 1.792 por foto, reduzindo o overhead do BoxAvg de **+21,4% para apenas +5,6%**.
-  - **Acumulador Espacial Contíguo e Alinhado na Octal PSRAM:** Estrutura [`BoxAccumulator`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L26-L32) (`sum_r`, `sum_g`, `sum_b`, `count`) com 400 KB (`alignas(16)`), alinhada com as meias-linhas de cache da Octal PSRAM.
+  - **Acumulador Espacial Contíguo e Alinhado na Octal PSRAM:** Estrutura [`BoxAccumulator`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L32-L37) (`sum_r`, `sum_g`, `sum_b`, `count`) compactada na Fase 1 para **8 bytes (`200 KB`, `uint16_t`, `alignas(8)`)** (originalmente 400 KB em `uint32_t`), otimizando a densidade no cache L1 da Octal PSRAM.
   - **Arredondamento Inteiro Simétrico:** Implementação de `(sum + (count >> 1)) / count` em [`finalize_box_average_to_tensor()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L73-L88), prevenindo qualquer viés de truncamento na quantização afim `uint8 -> int8`.
   - **Preservação de Todas as Opções:** Código-fonte estruturado com seleção configurável em tempo de compilação ou execução entre `process_jpeg_option_a_boxavg_rgb565()`, `process_jpeg_option_b_fastlut_rgb8888()` e a ativa padrão `process_jpeg_option_c_boxavg_rgb8888()`.
 
@@ -206,15 +204,15 @@ Este documento mapeia detalhadamente todo o esforço de engenharia, ciência de 
 
 ## 📈 8. Tabela Consolidada de Evolução das Métricas do Projeto
 
-| Dimensão / Indicador Avaliado | Ponto de Partida Inicial (`v07` + Modo 0) | Estágio Intermediário (`v07` Dual-Core + Modo 5) | Estado Final Ativo (`v08` + Opção C Modo 7 + PSRAM 80MHz + -O2) | Ganho Absoluto Consolidado |
+| Dimensão / Indicador Avaliado | Ponto de Partida Inicial (`v07` + Modo 0, `550 brutas`) | Estágio Intermediário (`v07` Dual-Core + Modo 5, `550 brutas`) | Estado Final Ativo (`v08` + Modo 7 `IDCT 1/4` + PSRAM 80MHz + `-O2`, `550 limpas`) | Ganho Absoluto Consolidado |
 | :--- | :---: | :---: | :---: | :---: |
-| **Acurácia Global (Amostras Limpas)** | `82,36%` (453/550) | `82,73%` (455/550) | **`89,82%` (494/550 no ESP32)** | **$+7,46\%$ (+41 acertos)** |
+| **Acurácia Global (ver nota de dataset)** | `82,36%` (`453/550` brutas) | `82,73%` (`455/550` brutas) | **`89,82%` (`494/550` limpas no ESP32)** | **$+7,46\text{ p.p.}$** *(troca de modelo + `--clean`)* |
 | **Acurácia em Validação Inédita (`val/`)** | Não mensurado | Não mensurado | **`89,41%` (962/1.076)** | Generalização de alta precisão |
 | **Acurácia na Classe `smut` (Carvão)** | `4,0%` (2/50) | `18,0%` (9/50) | **`84,0%` (42/50 no ESP32)** | **$21\times$ mais acertos (+80,0%)** |
 | **Acurácia na Classe `Pokkah Boeng`** | `74,0%` (37/50) | `86,0%` (43/50) | **`100,0%` (50/50 no ESP32)** | **$+26,0\%$ (100% de precisão limpa)** |
 | **Confusões `smut` $\rightarrow$ `Pokkah Boeng`** | 34 amostras erradas | 19 amostras erradas | **0 amostras erradas** | **100% das confusões eliminadas** |
 | **Confiança Média Global nas Predições** | `79,13%` | `78,82%` | **`84,83%`** | **$+5,70\text{ p.p.}$ de certeza estatística** |
-| **Fidelidade de Sinal do Tensor (PSNR)** | `27,1 dB` | `38,2 dB` | **`∞ dB` (Paridade Matemática)** | **Zero ruído de quantização/downscale** |
+| **Fidelidade de Sinal do Tensor (PSNR)** | `27,1 dB` *(Full IDCT)* | `38,2 dB` *(Full IDCT)* | **`∞ dB` no Modo 7 Full IDCT** *(ativo: `IDCT 1/4–1/2`)* | **Paridade matemática de cor/área** |
 | **Viés DC de Brilho da Entrada (Bias)** | `-2,90 LSB` (escurecido) | `-2,84 LSB` | **`0,00 LSB` (equilibrado)** | Escala física perfeitamente preservada |
 | **Tempo Médio de Inferência TFLite** | `626,6 ms` | `777,4 ms` (Contenção PSRAM) | **`283,4 ms` (240MHz + SRAM + PSRAM 80MHz + -O2)** | **Redução de 63,5% (-494 ms/foto)** |
 | **Tempo Médio Decodificação JPEG** | `814,0 ms` (ZeroFill) | `1.032,4 ms` | **`102,7 ms` (IDCT Scale + BoxAcc 8B + 80MHz)** | **Redução de 90,1% (-930 ms/foto)** |

@@ -208,62 +208,61 @@ O mesmo servidor WebSocket atualmente utilizado para transporte de imagens bidir
 +----------------------------------------------------------------------------------+
 |                              ESP32-S3 Hardware Layer                             |
 |                                                                                  |
-|   +-------------------+    UART1 (9600 8N1)     +----------------------------+   |
-|   |  Módulo NEO-6M    |------------------------>|  GPIO 17 (U1_RXD)          |   |
-|   |  Antena Ativa     |<------------------------|  GPIO 18 (U1_TXD - Opcional|   |
+|   +-------------------+    UART2 (9600 8N1)     +----------------------------+   |
+|   |  Módulo NEO-6M    |------------------------>|  GPIO 18 (U2_RXD)          |   |
+|   |  Antena Ativa     |<------------------------|  GPIO 17 (U2_TXD - Opcional|   |
 |   +-------------------+                         +----------------------------+   |
 |                                                                |                 |
 |                                                                v                 |
 |                                                  +----------------------------+  |
 |                                                  | gps_task (Core 0, Prio 3)  |  |
-|                                                  | Ring Buffer na PSRAM       |  |
-|                                                  | Parser NMEA ($GPRMC/$GPGGA)|  |
+|                                                  | Buffer UART 512 B          |  |
+|                                                  | Parser NMEA ($GxGGA)       |  |
 |                                                  +----------------------------+  |
 |                                                                |                 |
 |                                                                v                 |
-|                                                  [gps_data_t Atômico / Mutex]    |
+|                                                  [GpsState / s_gps_mutex]        |
 +----------------------------------------------------------------------------------+
 ```
 
 ### 5.1. Alocação de Pinos GPIO e Evitação de Conflitos
-No ESP32-S3 DevKitM-1, os barramentos da Octal PSRAM/Flash (GPIOs 26 a 37) e do conector DVP da câmera OV3660 (D0-D7, PCLK, VSYNC, HREF, XCLK, I2C) consomem pinos específicos.
-* **UART1 RX:** `GPIO 17` (não conflitante);
-* **UART1 TX:** `GPIO 18` (não conflitante, utilizado apenas se for enviado comando de taxa UBX ao módulo);
-* **Baud Rate:** `9600 bps` (padrão NMEA) ou configurável para `38400 bps` via comando de inicialização binário UBX.
+No ESP32-S3 DevKitM-1, os barramentos da Octal PSRAM/Flash (GPIOs 26 a 37) e do conector DVP da câmera OV3660 (D0-D7, PCLK, VSYNC, HREF, XCLK, I2C) consomem pinos específicos. Conforme implementado em [`src/Kconfig.projbuild`](file:///home/victor/projects/sugarcane/src/Kconfig.projbuild#L27-L39) e [`src/gps_neo6m.cpp`](file:///home/victor/projects/sugarcane/src/gps_neo6m.cpp#L13-L23):
+* **UART2 RX:** `GPIO 18` (`CONFIG_SUGARCANE_GPS_UART_RX_GPIO`, conectado ao TX do NEO-6M);
+* **UART2 TX:** `GPIO 17` (`CONFIG_SUGARCANE_GPS_UART_TX_GPIO`, conectado ao RX do NEO-6M);
+* **Baud Rate:** `9600 bps` (padrão NMEA).
 
-### 5.2. Parser NMEA Assíncrono (`src/gps_driver.cpp`)
-* Uma tarefa FreeRTOS de baixa prioridade (`gps_task`, prioridade 3, no Core 0) lê bytes da UART via driver de interrupção do ESP-IDF (`uart_driver_install`);
-* Decodifica sentenças padrão **$GPGGA** (para latitude, longitude, altitude e número de satélites) e **$GPRMC** (para velocidade e validação de fix de posição);
-* Mantém uma estrutura global protegida por *spinlock* ou leitura atômica:
+### 5.2. Parser NMEA Assíncrono (`src/gps_neo6m.cpp`)
+* Uma tarefa FreeRTOS de baixa prioridade (`gps_task`, prioridade 3, no Core 0) lê bytes da `UART_NUM_2` via driver do ESP-IDF (`uart_driver_install`);
+* Decodifica sentenças padrão **$GxGGA** (para latitude, longitude, altitude, qualidade do fix e número de satélites);
+* Mantém a estrutura `GpsState` protegida por mutex (`s_gps_mutex`):
   ```cpp
   typedef struct {
-      bool fix_valid;
+      bool fix;
       uint8_t satellites;
-      double latitude;
-      double longitude;
-      float altitude_m;
-      uint32_t last_update_epoch;
-  } gps_state_t;
+      double lat;
+      double lon;
+      float alt_m;
+  } GpsState;
   ```
-* **Sincronização com o Diagnóstico Foliar:** No momento em que uma imagem chega para decodificação ou é capturada pelo sensor, o sistema realiza uma leitura atômica da estrutura `gps_state_t`, garantindo que as coordenadas correspondem exatamente à posição física do drone no instante da foto.
+* **Sincronização com o Diagnóstico Foliar:** No momento em que uma imagem é classificada, o sistema realiza uma leitura protegida por `s_gps_mutex`, garantindo que as coordenadas correspondem à posição atual do módulo GPS.
 
 ---
 
 ## 6. Persistência de Dados em Flash LittleFS: Formato e Ciclo de Vida do CSV
 
 ### 6.1. Esquema do Arquivo `/storage/inspections.csv`
-Cada inferência realizada gera o acréscimo de uma linha formatada no arquivo CSV gravado na partição LittleFS:
+Cada inferência realizada gera o acréscimo de uma linha formatada no arquivo CSV gravado na partição LittleFS (conforme [`src/main.cpp`](file:///home/victor/projects/sugarcane/src/main.cpp#L61)):
 
 ```csv
-id,timestamp_epoch,lat,lon,alt_m,satellites,class_id,class_name,confidence,chip_temp_c,inference_ms,decode_ms
-1,1731070800,-8.053891,-34.881052,24.5,9,10,smut,0.840,49.2,283.4,102.7
-2,1731070802,-8.053915,-34.881060,24.6,9,3,BrownRust,0.980,49.4,283.5,101.8
+id,timestamp_epoch,lat,lon,alt_m,class_name,confidence,chip_temp_c,inference_ms,decode_ms
+1,1731070800,-8.053891,-34.881052,24.5,smut,0.8400,49.2,283,102
+2,1731070802,-8.053915,-34.881060,24.6,BrownRust,0.9800,49.4,283,101
 ```
 
 ### 6.2. Gerenciamento de Memória Flash e Mitigação de Desgaste (*Wear-Leveling*)
 * O LittleFS possui algoritmo nativo de nivelamento de desgaste (*Dynamic Wear-Leveling*), protegendo a vida útil dos blocos da memória SPI Flash;
-* **Bufferização Inteligente na PSRAM:** Em vez de executar `fopen()`, `fprintf()` e `fclose()` a cada foto (o que causaria I/O de disco excessivo no barramento SPI durante o voo), o firmware acumula os registros em um buffer estático alocado na PSRAM (`inspections_write_buf`, 4 KB). O despejo em disco (*flush*) ocorre a cada 10 registros ou a cada 10 segundos de inatividade, minimizando os acessos à Flash.
-* **Capacidade de Armazenamento:** Com 8 MB líquidos disponíveis no LittleFS e cada registro consumindo ~115 bytes, a memória comporta mais de **70.000 pontos georreferenciados**, o equivalente a centenas de missões de voo sem necessidade de limpeza.
+* **Persistência Protegida por Mutex (`s_csv_mutex`):** A gravação no `/storage/inspections.csv` é serializada via `csv_lock()`/`csv_unlock()` (`s_csv_mutex`) a cada inferência concluída, garantindo integridade entre a tarefa de inferência e leituras concorrentes da rota `GET /api/export-csv`.
+* **Capacidade de Armazenamento:** Com 10 MB na partição `/storage` (LittleFS) e cada registro consumindo ~90 bytes, a memória comporta dezenas de milhares de pontos georreferenciados sem necessidade de limpeza.
 
 ---
 
@@ -404,7 +403,7 @@ config.lru_purge_enable = true;        // Descarta sockets inativos automaticame
 
 ```
 [Fase 2.1: Infraestrutura de Firmware C++]
-  ├── Driver GPS UART1 com parser NMEA assíncrono (GPIO 17/18)
+  ├── Driver GPS UART2 com parser NMEA assíncrono (RX=GPIO 18, TX=GPIO 17)
   ├── Gerenciador de armazenamento LittleFS (/storage/inspections.csv)
   └── Ajuste do Wi-Fi (Modo STA com fallback para SoftAP) e mDNS
 

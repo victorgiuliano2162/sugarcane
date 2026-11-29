@@ -1,14 +1,14 @@
 # Otimização de Memória SRAM Interna, Paralelismo Dual-Core (`Fork-Join`) e Referência Técnica `esp-nn` (ESP32-S3)
 
 **Data:** 07 de Novembro de 2026  
-**Modelo Alvo:** `data/model_mbnet_int8.tflite` (`MobileNetV3Small Int8 v08`, entrada $160 \times 160 \times 3$, 11 classes)  
+**Modelo Alvo:** `data/model_mbnet_int8.tflite` (`MobileNetV2 α=0.35 Int8 v08`, entrada $160 \times 160 \times 3$, 11 classes)  
 **Hardware:** ESP32-S3 (Dual-Core Xtensa LX7 @ 160/240 MHz, instruções vetoriais PIE/SIMD de 128 bits, 512 KB SRAM Interna, 8 MB Octal PSRAM)
 
 ---
 
 ## 1. Visão Geral e Diagnóstico de Memória
 
-Durante a execução da inferência do modelo `MobileNetV3Small Int8 (v08)` no ESP32-S3, identificamos dois fatos fundamentais sobre o uso de memória e barramento:
+Durante a execução da inferência do modelo `MobileNetV2 α=0.35 Int8 (v08)` no ESP32-S3, identificamos dois fatos fundamentais sobre o uso de memória e barramento:
 
 ### 1.1. Disponibilidade de SRAM Interna vs. `tensor_arena` na PSRAM
 * **Uso estático de RAM interna (`.data` + `.bss`):** `65.628 bytes` de `327.680 bytes` (**20,0%**), restando `197.225 bytes` (**~192,6 KB**) de `DIRAM` estática livre após a compilação.
@@ -92,7 +92,7 @@ Abaixo estão documentadas as funções e estruturas internas do componente `esp
         active_scratch = (int16_t *)preferred_scratch_buffer;
     }
     ```
-  * Como todas as 15 camadas `DEPTHWISE_CONV_2D` do nosso `MobileNetV3Small v08` possuem filtros $3\times3$ e canais múltiplos de 16 (`16, 48, 96, 144, 192, 336`), o cálculo em [`esp_nn_get_depthwise_conv_scratch_size_esp32s3`](file:///home/victor/projects/sugarcane/managed_components/espressif__esp-nn/src/convolution/esp_nn_depthwise_conv_s8_esp32s3.c#L650-L670) limita o `required_scratch` (usando *strip-tiling* automático para entradas $> 40\text{ KB}$) a no máximo **`~43,9 KB`**.
+  * Como todas as 15 camadas `DEPTHWISE_CONV_2D` do nosso `MobileNetV2 α=0.35 v08` possuem filtros $3\times3$ e canais múltiplos de 16 (`16, 48, 96, 144, 192, 336`), o cálculo em [`esp_nn_get_depthwise_conv_scratch_size_esp32s3`](file:///home/victor/projects/sugarcane/managed_components/espressif__esp-nn/src/convolution/esp_nn_depthwise_conv_s8_esp32s3.c#L650-L670) limita o `required_scratch` (usando *strip-tiling* automático para entradas $> 40\text{ KB}$) a no máximo **`~43,9 KB`**.
   * **Conclusão de Dimensionamento:** Ao alocarmos **um único buffer compartilhado de `48 KB` (`49.152 bytes`) na SRAM Interna** e registrá-lo tanto em `conv` quanto em `depthwise_conv`, **100% das 52 camadas convolucionais da rede neural executam seus *workspaces* SIMD na SRAM interna!**
 
 ---

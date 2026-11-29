@@ -31,10 +31,10 @@ A tabela abaixo sintetiza a evolução temporal de todos os testes de bancada ex
 | **2** | **06/11 18:02** | **Pipeline Assíncrono Dual-Core (Streaming)** | [`run_evaluation_dualcore.py`](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_dualcore.py) | [`resultado_inferencia_dualcore.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/02_pipeline_dual_core_v07_550.csv) | [`RELATORIO_DESEMPENHO_DUALCORE.md`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/02_BENCHMARK_PIPELINE_DUAL_CORE_V07_550.md) | `v07` | 550 brutas | 777,4 ms | 1.032,4 ms | 1.044,8 ms | 574,9 s (9,6 min) | 0,96 img/s | 82,55% (454/550) |
 | **3** | **06/11 19:14** | **Auditoria de Sinal: 8 Variantes JPEGDraw** | *Test Harness* C++/Python | [`resultado_comparativo_jpegdraw.csv`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/01_jpegdraw_8modos_v07_550brutas.csv) | [`RELATORIO_COMPARATIVO_JPEGDRAW.md`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md) | `v07` | 4.400 inferências (550 $\times$ 8) | ~626 ms | 4,0 a 7,2 µs/px | - | - | - | 80,7% a 82,7% (Modo 5: 82,73%) |
 | **4** | **07/11 06:06** | **Avaliação do Modelo v08 (Deduplicado MD5)** | *Test Harness* C++/Python | [`resultado_comparativo_jpegdraw_v08.csv`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/02_jpegdraw_8modos_v08_550brutas.csv)<br/>[`resultado_comparativo_jpegdraw_limpo_v08.csv`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/03_jpegdraw_8modos_v08_550limpas.csv) | [`RELATORIO_COMPARATIVO_JPEGDRAW_V08.md`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md) | `v08` | 13.104 inferências (Bateria Ampla) | ~626 ms | 4,0 a 6,9 µs/px | - | - | - | **91,09%** (Modo 7 Limpo) |
-| **5** | **07/11 18:19** | **Scratch SRAM Interna + Fork-Join esp-nn** | [`run_evaluation_espnn_sram.py`](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_espnn_sram.py) | [`resultado_inferencia_espnn_sram.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv) | [`RELATORIO_DESEMPENHO_ESP_NN_SRAM.md`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/03_BENCHMARK_SRAM_FORK_JOIN_240MHZ_BRUTO_550.md) | `v08` | 550 brutas | 336,3 ms | 145,2 ms | 7.173,7 ms | 3.945,8 s (65,8 min)* | 0,14 img/s* | 83,09% (457/550) |
+| **5** | **07/11 18:19** | **Scratch SRAM Interna + Fork-Join esp-nn** | [`run_evaluation_espnn_sram.py`](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_espnn_sram.py) | [`resultado_inferencia_espnn_sram.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv) | [`RELATORIO_DESEMPENHO_ESP_NN_SRAM.md`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/03_BENCHMARK_SRAM_FORK_JOIN_240MHZ_BRUTO_550.md) | `v07` *(Flash)* | 550 brutas | 336,3 ms | 145,2 ms | 7.173,7 ms | 3.945,8 s (65,8 min)* | 0,14 img/s* | 83,09% (457/550) |
 | **6** | **08/11 06:03** | **Salto de Silício: PSRAM 80MHz + BoxAcc 8B** | [`run_evaluation_espnn_sram.py`](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_espnn_sram.py) | [`resultado_inferencia_espnn_sram_limpo.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/04_psram80mhz_v08_limpo_550.csv) | [`RELATORIO_DESEMPENHO_ESP_NN_SRAM_LIMPO.md`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/04_BENCHMARK_PSRAM80MHZ_V08_LIMPO_550.md) | `v08` | 550 limpas | **283,4 ms** | **102,7 ms** | **564,7 ms** | **310,8 s (5,18 min)** | **1,77 img/s** | **89,82% (494/550)** |
 | **7** | **08/11 08:42** | **Stress Test Exaustivo: Dataset Completo** | [`run_evaluation_all_dataset.py`](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_all_dataset.py) | [`resultado_inferencia_dataset_completo.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/05_dataset_completo_9269.csv) | [`RELATORIO_DATASET_COMPLETO.md`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/05_BENCHMARK_EXAUSTIVO_DATASET_COMPLETO_9269.md) | `v08` | **9.269 imagens** (6.748 + 2.521) | **283,4 ms** | **92,6 ms** | ~612 ms | **5.678,1 s (94,6 min)** | **1,63 img/s** | 82,26% (Primário)<br/>3,13% (Archive) |
-| **8** | **08/11 16:35** | **Homologação Fase 2: Telemetria Concorrente** | [`run_evaluation_espnn_sram.py`](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_espnn_sram.py) | [`resultado_benchmark_12amostras.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/06_homologacao_fase2_telemetria_132.csv) | [`RELATORIO_BENCHMARK_132_AMOSTRAS.md`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/06_BENCHMARK_HOMOLOGACAO_FASE2_TELEMETRIA_132.md) | `v08` | 132 balanceadas (11 $\times$ 12) | **284,4 ms** | **96,3 ms** | **769,2 ms** | **101,6 s (1,69 min)** | **1,30 img/s** | **78,03% (103/132)** |
+| **8** | **08/11 16:35** | **Homologação Fase 2: Telemetria Concorrente** | [`run_evaluation_espnn_sram.py`](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_espnn_sram.py) | [`resultado_benchmark_12amostras.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/06_homologacao_fase2_telemetria_132.csv) | [`RELATORIO_BENCHMARK_132_AMOSTRAS.md`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/06_BENCHMARK_HOMOLOGACAO_FASE2_TELEMETRIA_132.md) | `v08` | 132 limpas (11 $\times$ 12 `--clean`) | **284,4 ms** | **96,3 ms** | **769,2 ms** | **101,6 s (1,69 min)** | **1,30 img/s** | **78,03% (103/132)** |
 
 *\* Nota do Teste 5: Gargalo transitório de rede decorrente do Wi-Fi Modem Sleep ativo na pilha LwIP antes da introdução de `WIFI_PS_NONE`.*
 
@@ -153,9 +153,9 @@ flowchart TD
   * Acurácia Global: **`91,09%`** (501/550 acertos) — superando todos os modos pontuais (`89,27%` a `90,18%`).
   * Confiança Média: **`86,20%`** (salto expressivo de +4,58 pontos percentuais).
 * **Recuperação Histórica da Patologia `smut`:**
-  * Subiu de 4,0% (no modelo v07) para **88,0% de acurácia** (44/50 acertos) no modelo v08!
+  * Subiu de 4,0% (no modelo v07) para **84,0% no Modo 7 limpo (42/50)** e **85,7% em `val/` (30/35)** (atingindo **88,0% / 44/50** nos Modos 0/2/4) no modelo `v08`!
   * Provou matematicamente que a falha anterior decorria das 110 imagens duplicadas com rótulo cruzado de `Pokkah Boeng` no dataset público original.
-* **Validação Inédita (`val/` de 1.076 fotos):** Acurácia de **`90,52%`** com o Modo 7, provando ausência de overfitting.
+* **Validação Inédita (`val/` de 1.076 fotos):** Acurácia de **`89,41%` (`962/1.076`)** com o Modo 7, provando ausência de overfitting.
 
 ---
 
@@ -165,7 +165,7 @@ flowchart TD
 * **Script:** [`model_inference_tests/run_evaluation_espnn_sram.py`](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_espnn_sram.py)
 * **Planilha Gerada:** [`docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv)
 * **Relatório:** [`docs/05_testes_de_desempenho/03_BENCHMARK_SRAM_FORK_JOIN_240MHZ_BRUTO_550.md`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/03_BENCHMARK_SRAM_FORK_JOIN_240MHZ_BRUTO_550.md)
-* **Modelo:** `data/model_mbnet_int8.tflite` (`v08`)
+* **Modelo:** `data/model_mbnet_int8.tflite` — **versão real executada na Flash: `v07` (retido na partição `/storage` antes do `uploadfs` da Fase 1)**
 * **Dataset:** 550 imagens brutas (11 classes $\times$ 50 amostras).
 
 #### Inovações de Silício Avaliadas
@@ -234,7 +234,7 @@ flowchart TD
 * **Planilha Gerada:** [`docs/05_testes_de_desempenho/dados/06_homologacao_fase2_telemetria_132.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/06_homologacao_fase2_telemetria_132.csv) (79,4 KB | 133 linhas)
 * **Relatórios:** [`docs/05_testes_de_desempenho/06_BENCHMARK_HOMOLOGACAO_FASE2_TELEMETRIA_132.md`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/06_BENCHMARK_HOMOLOGACAO_FASE2_TELEMETRIA_132.md) e [`docs/04_otimizacao_hardware_e_firmware/04_FASE2_HOMOLOGACAO_DASHBOARD_VUE3_E_TELEMETRIA.md`](file:///home/victor/projects/sugarcane/docs/04_otimizacao_hardware_e_firmware/04_FASE2_HOMOLOGACAO_DASHBOARD_VUE3_E_TELEMETRIA.md)
 * **Modelo:** `data/model_mbnet_int8.tflite` (`v08`)
-* **Volume Amostral:** 132 imagens balanceadas (11 classes $\times$ 12 amostras rigorosamente idênticas).
+* **Volume Amostral:** 132 imagens limpas balanceadas (`11 classes × 12 amostras` via `--clean --samples 12`, reproduzindo `132/132` = `100%` as predições do Teste 6 nessas 132 amostras).
 
 #### Inovações do Firmware Avaliadas
 * Servidor HTTP servindo Single Page Application em Vue.js 3 compactada com Gzip diretamente da partição LittleFS.
@@ -279,26 +279,27 @@ Firmware Final (Teste 6) | █████████████████ 1
 
 Para reproduzir os testes acima em um ESP32-S3 conectado à mesma rede Wi-Fi ou no modo SoftAP (`Sugarcane-AI-AP`), utilize o ambiente Python configurado:
 
-### 1. Benchmark Balanceado de 132 Amostras (11 classes $\times$ 12 fotos):
+### 1. Benchmark Balanceado de 132 Amostras Limpas (11 classes $\times$ 12 fotos):
 ```bash
 python3 model_inference_tests/run_evaluation_espnn_sram.py \
-    --url ws://192.168.1.19/ws \
+    --ip 192.168.1.19 \
     --samples 12 \
-    --csv model_inference_tests/resultado_benchmark_12amostras.csv
+    --clean \
+    --csv docs/05_testes_de_desempenho/dados/06_homologacao_fase2_telemetria_132.csv
 ```
 
 ### 2. Benchmark de 550 Amostras Limpas (11 classes $\times$ 50 fotos):
 ```bash
 python3 model_inference_tests/run_evaluation_espnn_sram.py \
-    --url ws://192.168.1.19/ws \
+    --ip 192.168.1.19 \
     --samples 50 \
-    --use-clean \
-    --csv model_inference_tests/resultado_inferencia_espnn_sram_limpo.csv
+    --clean \
+    --csv docs/05_testes_de_desempenho/dados/04_psram80mhz_v08_limpo_550.csv
 ```
 
 ### 3. Avaliação Exaustiva do Dataset Completo (9.269 fotos):
 ```bash
 python3 model_inference_tests/run_evaluation_all_dataset.py \
-    --url ws://192.168.1.19/ws \
-    --csv model_inference_tests/resultado_inferencia_dataset_completo.csv
+    --ip 192.168.1.19 \
+    --csv docs/05_testes_de_desempenho/dados/05_dataset_completo_9269.csv
 ```

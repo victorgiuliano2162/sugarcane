@@ -20,7 +20,7 @@ A verificação binária do novo arquivo [`data/model_mbnet_int8.tflite`](file:/
 
 | Parâmetro Estrutural | Modelo Anterior (`v07`) | Novo Modelo (`v08`) | Status no Firmware ESP32-S3 |
 | :--- | :---: | :---: | :---: |
-| **Tamanho do Arquivo** | 639.272 bytes | **639.272 bytes** | Cabe com folga na partição LittleFS (1 MB) |
+| **Tamanho do Arquivo** | 639.272 bytes | **639.272 bytes** | Cabe com folga na partição LittleFS `/storage` (10 MB) |
 | **Hash MD5** | `bfe792823603ff822be86c426aecb1e5` | `95abc002c2e9c49175c9f5cc69a1a909` | Pesos e escalas atualizados |
 | **Tensor de Entrada** | `[1, 160, 160, 3]` (`int8`, `scale=1/127.5`, `zp=0`) | `[1, 160, 160, 3]` (`int8`, `scale=1/127.5`, `zp=0`) | 100% compatível com `JPEGDraw()` |
 | **Tensor de Saída** | `[1, 11]` (`int8`, `scale=0.00390625`, `zp=-128`) | `[1, 11]` (`int8`, `scale=0.00390625`, `zp=-128`) | 100% compatível |
@@ -68,6 +68,8 @@ Como o novo treinamento (`v08`) deduplicou o dataset por hash MD5 (excluindo os 
 | **Yellow Leaf** | 43/50 (86.0%) \| Conf: 85.7% | **46/50 (92.0%)** \| Conf: 84.0% | 43/50 (86.0%) \| Conf: 83.9% | 45/50 (90.0%) \| Conf: 84.5% | -2.0% acc \| -4.2% conf |
 | **smut** | **44/50 (88.0%)** \| Conf: 71.4% | **44/50 (88.0%)** \| Conf: 67.5% | 42/50 (84.0%) \| Conf: **74.2%** | 42/50 (84.0%) \| Conf: **74.2%** | **+80.0% acc (21x mais acertos!)** \| **+21.1% conf** |
 | **TOTAL GLOBAL** | **491/550 (89.27%)** | **496/550 (90.18%)** | **498/550 (90.55%)** | **501/550 (91.09%)** | **+8.73% acc** \| **+7.07% conf** |
+
+> **Nota Metodológica:** A última coluna compara o `v08 (Modo 7)` avaliado nas **550 amostras limpas** contra o relatório anterior (`v07 Modo 0`) avaliado nas **550 amostras brutas** (onde `179/550` arquivos eram distintos devido às colisões MD5 expurgadas no lote limpo). Para a comparação controlada do `v08` diretamente sobre as 550 amostras brutas, consulte a **Seção 3** abaixo.
 
 ---
 

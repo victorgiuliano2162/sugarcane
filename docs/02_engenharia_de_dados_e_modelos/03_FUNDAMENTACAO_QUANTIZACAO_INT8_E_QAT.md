@@ -160,8 +160,8 @@ A literatura científica documenta situações consistentes em que a acurácia e
 
 Nos testes conduzidos no âmbito deste projeto:
 
-1. **Benchmark Físico Real de 6.748 Imagens no ESP32-S3:**
-   - O modelo `MobileNetV2 α=0.35` quantizado em Int8 com QAT atingiu **92,43% de acurácia real** em campo sobre o dataset completo em silício físico (283,4 ms de inferência pura).
+1. **Benchmark Físico Real e Validação Inédita no ESP32-S3 (`v08` @ `283,4 ms`):**
+   - O modelo `MobileNetV2 α=0.35` quantizado em Int8 (`v08`, `283,4 ms` de inferência pura) atingiu **`89,82%` (`494/550`)** nas 550 amostras limpas em silício físico, **`89,41%` (`962/1.076`)** na partição inédita `val/` e **`82,26%` (`5.551/6.748`)** no diretório primário bruto completo (que inclui 614 colisões MD5 expurgadas do treino).
 2. **Estudo de Ablação v09 (Validação Estratificada Limpa):**
    - Na MobileNetV2 $\alpha=0.35$, a degradação entre Float32 e Int8 foi praticamente imperceptível ($\Delta \approx -0,1\%$ a $+0,3\%$).
    - O *Generalization Gap* (distância entre treino e validação) reduziu após a Fase 3 (QAT), confirmando a hipótese de estabilização em um mínimo plano (*flat minimum*).

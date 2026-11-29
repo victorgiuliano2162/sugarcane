@@ -2,22 +2,22 @@
 
 **Projeto:** Diagnóstico Fitopatológico em Cana-de-Açúcar no ESP32-S3 (TinyML & Edge AI)  
 **Notebook de Referência:** [notebooks/cane_disease_esp32s3_v09.ipynb](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v09.ipynb)  
-**Hardware Alvo:** ESP32-S3 N8R16 (Xtensa LX7 Dual-Core @ 240 MHz, 8 MB Octal PSRAM, 512 KB SRAM interna, coprocessador vetorial PIE SIMD 128-bit)  
+**Hardware Alvo:** ESP32-S3 N16R8 (Xtensa LX7 Dual-Core @ 240 MHz, 16 MB Flash, 8 MB Octal PSRAM, 512 KB SRAM interna, coprocessador vetorial PIE SIMD 128-bit)  
 **Framework de Borda:** TensorFlow Lite Micro + Espressif `esp-nn` + LittleFS SPI Flash
 
 ---
 
 ## 1. Visão Geral e Objetivo do Projeto (Contexto da Versão v09)
 
-O projeto tem como objetivo central o **diagnóstico fitopatológico em tempo real de folhas de cana-de-açúcar** (classificação supervisionada em 9 patologias foliares e amostras sadias) operando de forma 100% autônoma na borda (*Edge AI / TinyML*), acoplado a uma câmera CMOS OV2640 em um drone ou dispositivo portátil de inspeção agronômica.
+O projeto tem como objetivo central o **diagnóstico fitopatológico em tempo real de folhas de cana-de-açúcar** (classificação supervisionada em **11 classes**: 10 condições foliares/patologias e folhas sadias) operando de forma 100% autônoma na borda (*Edge AI / TinyML*), acoplado a uma câmera CMOS OV2640 em um drone ou dispositivo portátil de inspeção agronômica.
 
 ### 1.1 Restrições Rígidas de Co-Design de Hardware
 Diferente de aplicações convencionais em servidores ou smartphones, o modelo convolucional deve obedecer a limites físicos severos impostos pela arquitetura de silício do **ESP32-S3**:
 
-1. **Partição Flash SPI LittleFS (`/models`):** Orçamento máximo de **$1.536\text{ KB}$ ($1{,}5\text{ MB}$)** para o binário `.tflite` quantizado.
+1. **Orçamento na Flash SPI LittleFS (`/storage` de 10 MB):** Orçamento lógico alvo de **$1.536\text{ KB}$ ($1{,}5\text{ MB}$)** para o binário `.tflite` quantizado dentro da partição `/storage`.
 2. **Orçamento de SRAM Interna para Scratch Buffer SIMD (`esp-nn`):** Limite estrito de **$48\text{ KB}$** de memória rápida interna (`MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT`), onde residem os buffers de alinhamento das instruções vetoriais PIE de 128 bits.
 3. **Orçamento de *Tensor Arena* em PSRAM Octal:** Faixa de **$800\text{ KB}$ a $2\text{ MB}$** para alocação dinâmica dos tensores de ativação intermediários.
-4. **Janela de Latência em Tempo Real:** Inferência pura estritamente **$< 500\text{ ms}$** por quadro (a MobileNetV2 $\alpha=0{,}35$ atinge $\sim 283{,}4\text{ ms}$ de inferência pura e $\sim 336{,}1\text{ ms}$ com telemetria ativa).
+4. **Janela de Latência em Tempo Real:** Inferência pura estritamente **$< 500\text{ ms}$** por quadro (a MobileNetV2 $\alpha=0{,}35$ atinge **$\sim 283{,}4\text{ ms}$** de inferência pura e **$\sim 284{,}4\text{ ms}$** com telemetria 1 Hz ativa, frente a $\sim 336{,}1\text{ ms}$ no estágio prévio com PSRAM a 40 MHz).
 5. **Paridade com Pipeline Óptico:** Resolução de entrada fixa em **$160 \times 160 \times 3$**, pré-processada com interpolação `area` (*Box Averaging*) para espelhar bit a bit o decodificador JPEG em C++ (`JPEGDraw`) do firmware.
 6. **Quantização Full-Integer (Int8 Puro):** Exigência de quantização simétrica de 8 bits para pesos e assimétrica para ativações com *Quantization-Aware Training* (QAT via `tensorflow-model-optimization`), garantindo fusão matemática (*BatchNorm Folding*) e exportação C/C++ alinhada em memória (`alignas(16)`).
 
@@ -115,7 +115,7 @@ No notebook `v09`, o QAT foi implementado com sucesso via `tensorflow-model-opti
 
 ## 5. Conclusões e Recomendações Técnicas
 
-1. **Manutenção da MobileNetV2:** A MobileNetV2 é a arquitetura ideal para o ESP32-S3 N8R16 neste projeto. Seu equilíbrio entre representação convolucional, eficiência de MACs, saturação estável em ReLU6 e compatibilidade estrita com os kernels em Assembly da Espressif garante a melhor fronteira de Pareto (Acurácia vs. Latência vs. Memória).
+1. **Manutenção da MobileNetV2:** A MobileNetV2 é a arquitetura ideal para o ESP32-S3 N16R8 neste projeto. Seu equilíbrio entre representação convolucional, eficiência de MACs, saturação estável em ReLU6 e compatibilidade estrita com os kernels em Assembly da Espressif garante a melhor fronteira de Pareto (Acurácia vs. Latência vs. Memória).
 2. **Exploração Ótima dentro da V2:** Se o objetivo for obter maior poder discriminativo para classes com sintomas sutis (*Yellow Leaf* e *smut*), o caminho técnico mais eficiente e seguro já foi validado na `v09`: a variante **MobileNetV2 $\alpha=0{,}50$**, que adiciona capacidade sem quebrar o pipeline do `esp-nn` e mantendo a latência dentro da janela de tempo real ($\approx 430\text{ ms}$).
 3. **Cenário para Migração de Arquitetura:** Uma eventual transição para arquiteturas mais modernas (MobileNetV4, MobileOne ou Tiny Vision Transformers) só se justificará tecnicamente se houver **mudança de plataforma de hardware** para processadores dotados de aceleradores neurais dedicados (NPUs), tais como:
    * **ESP32-P4** (com extensões avançadas de DSP e 2D-DMA);

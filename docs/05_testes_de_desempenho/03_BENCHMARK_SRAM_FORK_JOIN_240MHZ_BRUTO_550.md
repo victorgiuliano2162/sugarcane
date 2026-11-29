@@ -2,7 +2,7 @@
 
 **Data da Avaliação:** 07/11/2026 18:19:04  
 **Dispositivo Alvo:** ESP32-S3 (Dual-Core Xtensa LX7 @ 240 MHz, 512 KB SRAM Interna, 8 MB Octal PSRAM)  
-**Modelo Avaliado:** `data/model_mbnet_int8.tflite` (MobileNetV3Small Int8 v08, 160x160x3, 11 classes)  
+**Modelo Avaliado:** `data/model_mbnet_int8.tflite` — **Versão real executada na Flash: `v07` (MobileNetV2 $\alpha=0,35$ Int8, MD5 `bfe792823603ff822be86c426aecb1e5`, 160x160x3, 11 classes)** *(embora o arquivo `v08` já existisse no host, `uploadfs` ainda não havia sido executado)*  
 **Otimizações Avaliadas:**
 1. `preferred_scratch_buffer` de **48 KB** na SRAM Interna para kernels de Convolução e Depthwise.
 2. Kernel SIMD estendido para Stem $3\times3$ (`esp_nn_conv_s8_im2col_s3`) na SRAM.
@@ -75,7 +75,10 @@
 2. **Eficiência do Paralelismo Fork-Join Multi-Core no esp-nn:**
    - O Core 0 agora assume cooperativamente metade das fatias de tensores das camadas convolucionais pesadas e conexões residuais (`ADD`/`MUL`), mantendo a estabilidade de cache e garantindo consistência matemática bit-a-bit.
 
-3. **Convergência com o Modelo v08 e Box Averaging Nativo:**
-   - A acurácia global no dispositivo atingiu **`83.09%`** com confiança média de **`77.1%`**, refletindo a eliminação de *aliasing* pela decodificação `Modo 7 (RGB8888 + BoxAvg)` pré-computada em LUTs.
+3. **Diagnóstico Forense da Retenção do Modelo `v07` na Flash (`/storage`):**
+   - A acurácia global no dispositivo atingiu **`83.09%` (`457/550`)** com `smut` em **`4.0%` (`2/50`, sendo `36` amostras classificadas como `Pokkah Boeng`)** e **`90.73%` de concordância** com o `v07 [Modo 7]` no host (frente a apenas `64.91%` com o `v08`), comprovando que a partição LittleFS `/storage` ainda executava o binário **`v07`** (faltou `pio run -t uploadfs`). Este achado motivou o diagnóstico `P1` em `05_DIAGNOSTICO_PENDENCIAS_E_ROADMAP.md` e a gravação do `v08` na Fase 1.
 
-4. **Registro de Rastreabilidade:** Dados brutos exportados em [`resultado_inferencia_espnn_sram.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv).
+4. **Causa dos `3.945,82 s` (`65,76 min`) e Jitter de Rede (`Errno 104`):**
+   - O tempo elevado do lote (concentrado em `Grassy shoot`: `53.911,8 ms` de cadência média) decorreu do modo de economia de energia *Wi-Fi Modem Sleep* (`WIFI_PS_MIN_MODEM`) ativo por padrão no ESP-IDF, gerando resets TCP `Errno 104` e reconexões WebSocket, sanados posteriormente com `esp_wifi_set_ps(WIFI_PS_NONE)` na Fase 1.
+
+5. **Registro de Rastreabilidade:** Dados brutos exportados em [`03_sram_fork_join_240mhz_bruto_550.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv).

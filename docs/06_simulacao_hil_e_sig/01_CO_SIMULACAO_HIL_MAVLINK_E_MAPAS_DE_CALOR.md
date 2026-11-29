@@ -101,6 +101,8 @@ A missão cobriu uma grade de 5 linhas por 11 colunas ($1.000\text{ metros}$ de 
 | **Inferência TFLite SIMD INT8** | **283,3 ± 0,5 ms** | < 300 ms | Ultra consistente |
 | **Latência Média de Parada (*Cycle Time*)** | **1.130,1 ± 44,6 ms** | **< 1.850 ms** | **38,9% abaixo do teto** |
 
+> **Nota de Transparência Experimental:** A missão de 55 waypoints injeta um conjunto sintético de 9 imagens representativas repetidas em grade espacial para estressar o enlace MAVLink/WebSocket e a cadência on-chip. A taxa de acerto bruta registrada em [`missao_hil_georreferenciada.csv`](file:///home/victor/projects/sugarcane/docs/06_simulacao_hil_e_sig/mapas_e_dados/missao_hil_georreferenciada.csv) foi **`34/55` (`61,82%`)**, impactada pela inclusão repetida de `Pokkah Boeng001.jpg` (arquivo com colisão MD5 expurgado do treino limpo `v08`), com **`55/55` (`100%`) de concordância** com as predições do `v08` no Teste 7. Os tempos on-chip (`94,2 ms` dec, `283,3 ms` inf, `1.130,1 ms` ciclo) e a entrega WS (`55/55`) são integralmente reais no ESP32-S3 (`v08`).
+
 ### Projeção Operacional de Bateria
 Com base no ciclo médio de **1,13 segundo por ponto**:
 - Em uma bateria LiPo 4S/6S padrão com **25 minutos de autonomia útil**, o sistema é capaz de realizar até **1.320 inspeções georreferenciadas completas** por voo.

@@ -1,6 +1,6 @@
 # Etapas de Desenvolvimento e Histórico Integral de Commits — Projeto Sugarcane
 
-Este documento mapeia **todos os 73 commits** da branch `master` do repositório `sugarcane`, desde a configuração inicial (`bee0b70` em `2026-11-06 18:42:08 -0300`) até o estado atual (`49d53a8` em `2026-11-23 15:02:46 -0300`), organizados em **10 Etapas Evolutivas**.
+Este documento mapeia **os 74 commits da série auditada** na branch `master` do repositório `sugarcane`, desde a configuração inicial (`bee0b70` em `2026-11-06 18:42:08 -0300`) até `130f981` (`2026-11-23`), organizados em **10 Etapas Evolutivas**.
 
 > **Nota de Escopo:** O documento histórico anterior ([01_TIMELINE_E_HISTORICO_DA_APLICACAO.md](../01_visao_geral/01_TIMELINE_E_HISTORICO_DA_APLICACAO.md)) cobria os 61 primeiros commits até `09/11/2026` (`2f11517`). Este mapeamento estende a auditoria para incluir integralmente as **Etapas 9 e 10** (`19/11/2026` e `23/11/2026`, mais 12 commits).
 
@@ -25,7 +25,7 @@ flowchart TD
 
 ## 2. Estatísticas do Histórico Git
 
-* **Total de Commits:** 73 (`master`).
+* **Total de Commits Auditados:** 74 (`master`, até `130f981`).
 * **Janela Temporal:** `06/11/2026` a `23/11/2026` (6 dias com atividade: `06/11`, `07/11`, `08/11`, `09/11`, `19/11`, `23/11`).
 * **Convenção de Commits:** Majoritariamente *Conventional Commits* (`feat`, `perf`, `fix`, `docs`, `test`, `refactor`, `build`, `chore`, `ci`, `style`).
 

@@ -304,7 +304,7 @@ A leitura cruzada dos 26 documentos `.md` contra o histórico Git, os cadernos J
 * **Validação Agronômica/Aérea & Acadêmica:** Co-simulação HIL MAVLink (55 WPs, ciclo `1.130 ms`), geração GeoJSON/Heatmap KDE e monografia ABNT compilada (`tcc/main_standalone.pdf`).
 
 ### Próximos Passos Mapeados na Documentação
-1. **Hardware de Campo (Fase 3):** Conexão física do módulo **GPS NEO-6M** na UART1 (`GPIO 17/18`) com parser NMEA (`$GPGGA`/`$GPRMC`) e ensaios em voo real sobre canaviais em Pernambuco.
+1. **Hardware de Campo (Fase 3):** Conexão física e ensaios em voo do módulo **GPS NEO-6M** (driver implementado em `23/11` na `UART2`: `RX=GPIO 18`, `TX=GPIO 17`, parser NMEA `$GxGGA`) sobre canaviais em Pernambuco.
 2. **Proteção contra Dados Fora de Distribuição (OOD):** Implementação imediata do pré-filtro cromático **ExG (`2G - R - B`, ~1,8 ms)** e *Margin Thresholding* ($\Delta_{\text{top}} \ge 0,15$) no firmware, seguidos pela expansão do classificador para **12 classes** (`Background_NonCane`, `+1,3 KB`, `<0,1 ms`).
 3. **Mitigação de *Domain Shift* e Expansão Taxonômica (`TF1`):** *Transfer Learning* / *Domain Adversarial Training* (DANN) multidataset e inclusão da doença **Podridão Vermelha (*RedRot* — *Colletotrichum falcatum*)**.
 4. **Rigor para Publicação em Periódico:** Execução do protocolo *Multi-Seed Study* ($K=5$ sementes: `{42, 101, 555, 1337, 2026}`) ou *5-Fold Cross-Validation* reportando $\mu \pm \sigma$, além da harmonização das 5 pequenas inconsistências textuais apontadas na Seção 4.

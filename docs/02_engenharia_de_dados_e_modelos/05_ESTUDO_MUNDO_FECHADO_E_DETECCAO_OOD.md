@@ -4,7 +4,7 @@
 **Autor:** Antigravity (Pair Programming com Victor Giuliano)  
 **Projeto:** Sistema Autônomo e Embarcado de Reconhecimento de Patologias em Cana-de-Açúcar  
 **Hardware Alvo:** Espressif ESP32-S3 DevKitM-1 (Xtensa Dual-Core LX7 @ 240 MHz, 512 KB SRAM, 8 MB Octal PSRAM @ 80 MHz DDR)  
-**Modelo Atual:** MobileNetV3-Small / MobileNetV2 INT8 (`model_mbnet_int8.tflite`, 639.272 bytes, 160×160×3)  
+**Modelo Atual:** MobileNetV2 $\alpha=0,35$ INT8 (`model_mbnet_int8.tflite`, 639.272 bytes, 160×160×3)  
 **Status do Documento:** Proposta Arquitetural de Evolução & Análise de Viabilidade Técnica  
 
 ---
@@ -25,7 +25,7 @@ $$\sum_{i=1}^{11} \sigma(\mathbf{z})_i \equiv 1{,}0 \quad (100\%)$$
 
 Se o sensor óptico (câmera do drone ou smartphone) capturar um artefato estranho ao domínio agrícola restrito (ex.: solo arenoso/argiloso exposto, palhada seca no entre-linha, plantas invasoras como *Brachiaria decumbens*, elementos estruturais do drone, céu ou vestimenta do operador), a rede **não dispõe de mecanismo para responder "Não é cana-de-açúcar"**. 
 
-Devido à geometria não linear dos hiperplanos de decisão formados pelas camadas convolucionais profundas com ativações ReLU/Hard-Swish, entradas OOD frequentemente ativam filtros de textura ou cor em regiões distantes do espaço latente, gerando **superconfiança anômala** (*overconfidence* em dados espúrios). Uma fotografia de solo com cascalho pode facilmente produzir uma ativação de $88\%$ de confiança para a classe `smut` ou `Brown Spot`.
+Devido à geometria não linear dos hiperplanos de decisão formados pelas camadas convolucionais profundas com ativações ReLU6, entradas OOD frequentemente ativam filtros de textura ou cor em regiões distantes do espaço latente, gerando **superconfiança anômala** (*overconfidence* em dados espúrios). Uma fotografia de solo com cascalho pode facilmente produzir uma ativação de $88\%$ de confiança para a classe `smut` ou `Brown Spot`.
 
 ### 1.2. Impacto no Sistema em Operação Agrícola Real
 1. **Falsos Focos em Mapas de Calor (QGIS / Leaflet):** O log contínuo de auditoria em Flash (`/storage/inspections.csv`) acumulará eventos de alarme espúrios, poluindo a camada cartográfica de interpolação geoespacial com falsos focos epidêmicos em áreas sem cultura vegetal.
@@ -77,7 +77,7 @@ Nesta arquitetura, implementa-se um primeiro modelo binário $M_1$ especializado
   - $M_2$ (MobileNetV2 INT8 atual): $639\text{ KB}$
   - Total Flash: $\sim 940\text{ KB}$ (cabe confortavelmente na partição `storage` de 10 MB).
 * **Consumo de Memória de Execução (Tensor Arena & Scratch):**
-  - O TFLite Micro precisará instanciar dois `tflite::MicroInterpreter` ou compartilhar a mesma `tensor_arena` de $145\text{ KB}$ na Octal PSRAM reinicializando o apontador de modelo (`allocate_tensors` dinâmico). A reinicialização dinâmica de ponteiros em tempo de execução adiciona $\sim 15\text{ ms}$ de overhead de overhead de alocação no FreeRTOS.
+  - O TFLite Micro precisará instanciar dois `tflite::MicroInterpreter` ou compartilhar a mesma `tensor_arena` de $800\text{ KB}$ na Octal PSRAM reinicializando o apontador de modelo (`allocate_tensors` dinâmico). A reinicialização dinâmica de ponteiros em tempo de execução adiciona $\sim 15\text{ ms}$ de overhead de alocação no FreeRTOS.
 * **Latência de Pior Caso (Worst-Case Latency):**
   - Quadro é cana: $t_{\text{total}} = t_{\text{decode}} + t_{M1} + t_{M2} \approx 96\text{ ms} + 130\text{ ms} + 284\text{ ms} = \mathbf{510\text{ ms}}$.
   - O throughput de pico cai de **$1{,}77\text{ FPS}$** para **$< 1{,}0\text{ FPS}$**.
@@ -122,24 +122,24 @@ $$\text{ExG} = 2G - R - B$$
 Onde $R, G, B \in [0, 255]$ são os componentes cromáticos do pixel.
 
 #### Algoritmo Otimizado de Triagem Rápida no ESP32-S3:
-Como o tensor $160 \times 160$ já está linearizado em memória após a decodificação pelo TJpgDec, uma rotina de varredura pode calcular a fração de cobertura vegetal em menos de $2\text{ ms}$ usando instruções inteiras:
+Como o tensor $160 \times 160$ já está linearizado em memória após a decodificação pelo `JPEGDEC` (`process_jpeg()`), uma rotina de varredura pode calcular a fração de cobertura vegetal em menos de $2\text{ ms}$ usando instruções inteiras:
 
 ```cpp
 /**
- * @brief Avalia se o tensor de entrada contém biomassa vegetal suficiente
- * @param tensor_rgb888 Buffer linearizado de 160x160x3 bytes (desquantizado ou uint8)
+ * @brief Avalia se o tensor de entrada int8 [-128..127] contém biomassa vegetal suficiente
+ * @param tensor_int8 Buffer linearizado de 160x160x3 bytes (pixel_u8 - 128)
  * @param min_vegetation_ratio Percentual mínimo de pixels verdes (ex: 0.25 para 25%)
  * @return true se aprovado para inferência neural, false para descarte imediato
  */
-bool validate_vegetation_presence(const uint8_t* tensor_rgb888, float min_vegetation_ratio = 0.25f) {
+bool validate_vegetation_presence(const int8_t* tensor_int8, float min_vegetation_ratio = 0.25f) {
     const size_t total_pixels = 160 * 160;
     size_t green_vegetation_pixels = 0;
     
     // Varredura linear com salto de 2 em 2 pixels para máxima velocidade (amostragem 50%)
     for (size_t i = 0; i < total_pixels * 3; i += 6) {
-        int r = tensor_rgb888[i];
-        int g = tensor_rgb888[i + 1];
-        int b = tensor_rgb888[i + 2];
+        int r = (int)tensor_int8[i] + 128;
+        int g = (int)tensor_int8[i + 1] + 128;
+        int b = (int)tensor_int8[i + 2] + 128;
         
         // Excess Green Index (ExG): Realça clorofila e rejeita solo/palhada/concreto
         int exg = (2 * g) - r - b;
@@ -209,7 +209,7 @@ Para enriquecer o rigor técnico do Trabalho de Conclusão de Curso e do artigo 
 ## 5. Roteiro Prático de Implementação (Roadmap)
 
 1. **Fase Imediata (Firmware C++ — Sem Retreinamento):**
-   - Inserir a função `validate_vegetation_presence()` em [`src/image_processor.cpp`](file:///home/victor/projects/sugarcane/src/image_processor.cpp) imediatamente após o retorno de `tjpgd_decode()`.
+   - Inserir a função `validate_vegetation_presence()` em [`src/image_processor.cpp`](file:///home/victor/projects/sugarcane/src/image_processor.cpp) imediatamente após o retorno de `process_jpeg()`.
    - Se o índice de biomassa for inferior a $20\%$, o job é finalizado em $2\text{ ms}$, retornando `{"status":"ignorado","motivo":"sem_vegetacao"}` e pulando a chamada da rede neural.
    - Adicionar trava de incerteza em [`src/tflite_classifier.cpp`](file:///home/victor/projects/sugarcane/src/tflite_classifier.cpp): inferências com $\text{Top}_1 < 0{,}50$ recebem anotação `anomaly_alert = false` e são marcadas como *Inconclusivas*.
 

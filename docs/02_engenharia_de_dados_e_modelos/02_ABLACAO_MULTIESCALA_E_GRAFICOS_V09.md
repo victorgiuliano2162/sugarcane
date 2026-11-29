@@ -44,7 +44,7 @@ Como redes com $\alpha=0.50$ (~700k parâmetros) e $\alpha=0.75$ (~1,38M parâme
 ---
 
 ### Gráfico 3: Desempenho por Patologia e Indicadores Globais vs. Meta SOTA (Barras Agrupadas)
-* **Estrutura:** Barras agrupadas para cada uma das 9 classes e para as métricas agregadas (*Top-1*, *Top-2*, *F1-Macro*, *Kappa $\kappa$*), comparando $\alpha=0.35$ (verde), $\alpha=0.50$ (azul) e $\alpha=0.75$ (roxo).
+* **Estrutura:** Barras agrupadas para cada uma das 11 classes e para as métricas agregadas (*Top-1*, *Top-2*, *F1-Macro*, *Kappa $\kappa$*), comparando $\alpha=0.35$ (verde), $\alpha=0.50$ (azul) e $\alpha=0.75$ (roxo).
 * **O que analisa:**
   - Se o aumento da capacidade da rede ($\alpha$) traz ganho homogêneo entre todas as patologias ou se beneficia principalmente classes complexas e minoritárias.
   - Conformidade com a **Linha de Referência de 90%** (limiar aceito para sistemas autônomos de triagem agrícola em campo).
@@ -70,7 +70,7 @@ Este é o painel central de validação de engenharia embarcada, integrando rest
   - *O que compara:* 3 recursos de hardware cruciais:
     1. **Scratch Buffer SIMD `esp-nn`:** Buffer em SRAM interna de baixa latência (limite estrito de **48 KB**).
     2. **Tensor Arena:** Memória de ativação ping-pong em PSRAM Octal (orçamento alocado de **800 KB**).
-    3. **Flash LittleFS:** Partição `/models` na memória Flash SPI (orçamento de **1.536 KB** / 1,5 MB).
+    3. **Flash LittleFS:** Orçamento lógico de modelo (**1.536 KB** / 1,5 MB) dentro da partição física `/storage` de **10 MB** na memória Flash SPI.
   - *Interpretação:* Nenhuma barra pode ultrapassar a linha vermelha de **100%**. Em especial, note que o modelo $\alpha=0.75$ consome quase a totalidade da partição de 1,5 MB, enquanto $\alpha=0.35$ consome apenas ~40%.
 
 * **Subplot 4C — Fidelidade de Quantização, Top-2 e NetScore ($\Omega$ em dB):**
@@ -90,11 +90,11 @@ Este é o painel central de validação de engenharia embarcada, integrando rest
 ### Gráfico 5: Posicionamento frente ao Estado da Arte (Literatura SOTA vs. TinyML)
 * **Estrutura:** Dispersão bidimensional com o Tamanho do Modelo em Megabytes (escala logarítmica de 0,1 MB a 1.000 MB no eixo horizontal) versus Acurácia Global Top-1 (%) no eixo vertical.
 * **O que analisa:**
-  - Confronta os modelos `v09` e o benchmark físico de 6.748 imagens no ESP32-S3 contra arquiteturas clássicas da literatura fitopatológica de cana-de-açúcar (VGG-16, ResNet-50, DenseNet-121, MobileNetV2-1.0 em precisão Float32).
-  - Delimita a **Zona Viável de Flash do ESP32-S3 ($\le 1,5\text{ MB}$)** com preenchimento verde.
+  - Confronta os modelos `v09` e o benchmark físico limpo no ESP32-S3 (`89,82%` nas 550 amostras limpas / `89,41%` em `val/`) contra arquiteturas clássicas da literatura fitopatológica de cana-de-açúcar (VGG-16, ResNet-50, DenseNet-121, MobileNetV2-1.0 em precisão Float32).
+  - Delimita o **Orçamento Alvo de Modelo na Flash do ESP32-S3 ($\le 1,5\text{ MB}$ dentro de `/storage` 10 MB)** com preenchimento verde.
 * **Como interpretar:**
   - Demonstra que modelos da literatura acadêmica padrão (como VGG-16 com 528 MB ou ResNet-50 com 94 MB) são fisicamente inviáveis para microcontroladores sem sistema operacional, exigindo servidores ou GPUs de alto custo.
-  - Os modelos desenvolvidos situam-se no quadrante superior esquerdo ótimo: **tamanho de 0,6 a 1,9 MB (redução de até 800x)** mantendo acurácia compatível ou superior (**92% a 94%**) com os trabalhos de referência.
+  - Os modelos desenvolvidos situam-se no quadrante superior esquerdo ótimo: **tamanho de 0,6 a 1,7 MB (redução de até 800x)** mantendo acurácia competitiva (**89,4%–89,8%** no `v08` limpo e **93,7%–96,2%** em Float32 `v09`) com os trabalhos de referência.
 
 ---
 

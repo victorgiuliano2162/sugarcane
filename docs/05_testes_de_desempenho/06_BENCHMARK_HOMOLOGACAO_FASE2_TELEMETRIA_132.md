@@ -1,31 +1,32 @@
-# Relatório Comparativo de Desempenho: Otimização SRAM Interna e Paralelismo Fork-Join (esp-nn)
+# Relatório de Homologação da Fase 2: SPA Vue.js 3, Telemetria 1 Hz e `s_ws_mutex` (132 Amostras Limpas)
 
 **Data da Avaliação:** 08/11/2026 16:35:12  
-**Dispositivo Alvo:** ESP32-S3 (Dual-Core Xtensa LX7 @ 240 MHz, 512 KB SRAM Interna, 8 MB Octal PSRAM)  
-**Modelo Avaliado:** `data/model_mbnet_int8.tflite` (MobileNetV3Small Int8 v08, 160x160x3, 11 classes)  
-**Otimizações Avaliadas:**
-1. `preferred_scratch_buffer` de **48 KB** na SRAM Interna para kernels de Convolução e Depthwise.
-2. Kernel SIMD estendido para Stem $3\times3$ (`esp_nn_conv_s8_im2col_s3`) na SRAM.
-3. Paralelismo de Dados `Fork-Join` Multi-Core (`esp_nn_dual_core_enable`) com **25 KB** de scratch em SRAM.
-4. Requantização acelerada em Assembly SIMD (`CONFIG_NN_SKIP_NUDGE=y`).
-5. Pipeline Assíncrono com Double Buffer na PSRAM + Decodificação `JPEGDraw` Modo 7 (RGB8888 + BoxAvg + LUTs em SRAM).
+**Dispositivo Alvo:** ESP32-S3 (Dual-Core Xtensa LX7 @ 240 MHz, 512 KB SRAM Interna, 8 MB Octal PSRAM @ 80 MHz DDR)  
+**Modelo Avaliado:** `data/model_mbnet_int8.tflite` (**MobileNetV2 $\alpha=0,35$ Int8 `v08`**, MD5: `95abc002c2e9c49175c9f5cc69a1a909`, 160x160x3, 11 classes)  
+**Otimizações e Recursos Avaliados:**
+1. `preferred_scratch_buffer` de **48 KB** + **25 KB** Dual-Core `Fork-Join` (`esp-nn`) na SRAM Interna.
+2. Octal PSRAM a **80 MHz DDR**, compilação **`-O2`** e `CONFIG_NN_SKIP_NUDGE=y`.
+3. `BoxAccumulator` de **8 bytes (`200 KB`)** + Decodificação `JPEGDraw` Modo 7 (`IDCT 1/4–1/2`, RGB8888 + LUTs em SRAM).
+4. **SPA Vue.js 3 embarcada** (`GET /`), **telemetria assíncrona a 1 Hz** e serialização via **`s_ws_mutex`**.
 
-**Dataset de Teste:** 132 imagens (11 classes x 12 amostras rigorosamente idênticas aos testes anteriores)  
+**Dataset de Teste:** **132 imagens limpas balanceadas** (`11 classes × 12 primeiras amostras` via `--clean --samples 12`, idênticas ao subconjunto correspondente do Teste 6; 14 delas ausentes nas `550 brutas` dos Testes 1 e 2)  
 
 ---
 
-## 1. Quadro Comparativo Consolidado das Gerações do Firmware
+## 1. Quadro Comparativo Consolidado (Baseline, Fase 1 e Fase 2)
 
-| Métrica de Desempenho | Teste 1 (Single-Core Seq.) | Teste 2 (Pipeline Dual-Core) | Teste 3 (SRAM + Fork-Join esp-nn) | Ganho vs Teste 2 | Ganho vs Teste 1 |
+| Métrica de Desempenho | Teste 1 (`550 brutas, v07`) | Teste 6 (`550 limpas, v08 Fase 1`) | Teste 8 (`132 limpas, v08 Fase 2`) | Impacto vs Teste 6 (Fase 1) | Ganho vs Teste 1 |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Tempo Médio de Inferência** | `626.6 ms` | `777.4 ms` | **`284.4 ms`** | **`+63.4%`** | **`+54.6%`** |
-| **Mediana da Inferência** | ~`625 ms` | ~`775 ms` | **`284.0 ms`** | - | - |
-| **Tempo Médio Decodificação JPEG** | `814.0 ms` | `1032.4 ms` | **`96.3 ms`** | `+90.7%` | `+88.2%` |
-| **Cadência Média entre Imagens** | `1581.0 ms` | `1044.8 ms` | **`769.2 ms`** | `+26.4%` | `+51.3%` |
-| **Tempo Total do Lote (550 imagens)** | `871.51 s` (`14.5 min`) | `574.89 s` (`9.6 min`) | **`101.60 s` (`1.69 min`)** | **`+82.3%`** | **`+88.3%`** |
-| **Vazão Média (Throughput)** | `0.63 img/s` | `0.96 img/s` | **`1.30 img/s`** | **`1.35x`** | **`2.06x`** |
-| **Acurácia Global no ESP32** | `82.55%` (454/132) | `82.55%` (454/132) | **`78.03%` (`103/132`)** | **`-4.52%`** | **`-4.52%`** |
-| **Confiança Média das Predições** | `81.4%` | `81.5%` | **`79.82%`** | - | - |
+| **Tempo Médio de Inferência** | `626.6 ms` | `283.4 ms` | **`284.4 ms`** | **`+1.0 ms (+0.35%)`** | **`+54.6%`** |
+| **Mediana da Inferência** | ~`625 ms` | `283.0 ms` | **`284.0 ms`** | `+1.0 ms` | - |
+| **Tempo Médio Decodificação JPEG** | `814.0 ms` | `102.7 ms` | **`96.3 ms`** | `-6.4 ms` | `+88.2%` |
+| **Cadência Média entre Imagens** | `1581.0 ms` | `564.7 ms` | **`769.2 ms`** | `+204.5 ms` *(telemetria 1 Hz)* | `+51.3%` |
+| **Tempo Total do Lote** | `871.51 s` (`N=550`) | `310.83 s` (`N=550`) | **`101.60 s` (`N=132`, `1.69 min`)** | `N/A (N=132 vs N=550)` | `N/A (N=132 vs N=550)` |
+| **Vazão Média (Throughput)** | `0.63 img/s` | `1.77 img/s` | **`1.30 img/s`** | `0.73x` | **`2.06x`** |
+| **Acurácia Global no ESP32** | `82.55%` (`454/550` brutas) | `89.82%` (`494/550` limpas) | **`78.03%` (`103/132` limpas)** | **`132/132 (100% match)`** *(ver nota)* | *Datasets distintos* |
+| **Confiança Média das Predições** | `81.4%` | `84.83%` | **`79.82%`** | - | - |
+
+> **Nota de Validação Cruzada (`132/132 = 100%`):** Comparando imagem a imagem contra as mesmas 132 amostras executadas no Teste 6 (`04_psram80mhz_v08_limpo_550.csv`), **todas as 132 predições foram idênticas (`100,00%`)**. A taxa global de `78,03%` reflete exclusivamente a concentração de amostras difíceis nos 12 primeiros arquivos alfabéticos de `Dried Leaves` (`3/12 = 25%`) e `Healthy Leaves` (`3/12 = 25%`), comprovando que a Fase 2 não introduziu regressão numérica nem overhead relevante de inferência (`+0,35%`).
 
 ---
 
@@ -68,14 +69,13 @@
 
 ## 4. Análise Técnica dos Resultados e Conclusão
 
-1. **Impacto da Eliminação de Gargalo de PSRAM pelos Scratch Buffers em SRAM:**
-   - Ao alocar `48 KB` de workspace SIMD direto na SRAM Interna para os operadores `Conv2D` e `DepthwiseConv2D`, o núcleo vetorial do ESP32-S3 deixou de disputar o barramento SPI da PSRAM a 40 MHz durante os estágios intensivos de `im2col` e reorganização de tensores.
-   - O tempo de inferência neural atingiu **`284.4 ms`** (comparado a `777.4 ms` no pipeline anterior sem SRAM dedicada, ganho de **`+63.4%`**).
+1. **Estabilidade da Inferência sob Telemetria 1 Hz e SPA Vue.js 3 (`+0,35%`):**
+   - Com o servidor HTTP da SPA Vue.js 3 ativo, broadcast de telemetria a 1 Hz e proteção de concorrência via `s_ws_mutex`, a inferência neural permaneceu em **`284.4 ms`** (apenas `+1,0 ms` frente aos `283,4 ms` do Teste 6 na Fase 1).
 
 2. **Eficiência do Paralelismo Fork-Join Multi-Core no esp-nn:**
-   - O Core 0 agora assume cooperativamente metade das fatias de tensores das camadas convolucionais pesadas e conexões residuais (`ADD`/`MUL`), mantendo a estabilidade de cache e garantindo consistência matemática bit-a-bit.
+   - O Core 0 assume cooperativamente metade das fatias de tensores das camadas convolucionais pesadas e conexões residuais (`ADD`/`MUL`), mantendo a estabilidade de cache e garantindo consistência matemática bit-a-bit.
 
-3. **Convergência com o Modelo v08 e Box Averaging Nativo:**
-   - A acurácia global no dispositivo atingiu **`78.03%`** com confiança média de **`79.8%`**, refletindo a eliminação de *aliasing* pela decodificação `Modo 7 (RGB8888 + BoxAvg)` pré-computada em LUTs.
+3. **Concordância Exata (`132/132`) com o Teste 6 (Fase 1):**
+   - A acurácia global de **`78.03%` (`103/132`)** reproduziu **`100,00%` (`132/132`)** das predições do Teste 6 para o mesmo subconjunto `--clean --samples 12`, confirmando integridade determinística após a ativação da telemetria assíncrona.
 
-4. **Registro de Rastreabilidade:** Dados brutos exportados em [`resultado_benchmark_12amostras.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/06_homologacao_fase2_telemetria_132.csv).
+4. **Registro de Rastreabilidade:** Dados brutos exportados em [`06_homologacao_fase2_telemetria_132.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/06_homologacao_fase2_telemetria_132.csv).

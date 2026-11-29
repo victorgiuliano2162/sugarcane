@@ -33,7 +33,7 @@ O firmware implementa arquitetura de rede híbrida com redundância automática:
 1. **Modo Station (STA):** Ao ligar, o microcontrolador tenta conectar à rede Wi-Fi configurada durante 5 segundos. Com a conexão estabelecida, o IP é exibido no monitor serial (`pio device monitor`) e o dispositivo anuncia o domínio mDNS **`http://sugarcane.local`**.
 2. **Modo SoftAP Autônomo (Fallback para Operação em Campo):** Caso a rede STA não responda ou em operação isolada no canavial, a ESP32 ativa seu próprio Ponto de Acesso Wi-Fi:
    * **SSID:** `Sugarcane-AI-AP`
-   * **Senha:** `sugarcane2026`
+   * **Senha:** Aberto por padrão (`CONFIG_SUGARCANE_WIFI_AP_PASS` com `default ""` em `src/Kconfig.projbuild`), ou senha WPA2 configurada via NVS (`wifi_cfg/ap_pass`) / `menuconfig`
    * **IP Fixo:** `192.168.4.1` (com resolução via `http://sugarcane.local`)
 
 Ao abrir o terminal serial (115200 baud), uma das mensagens abaixo será confirmada:
@@ -50,7 +50,7 @@ Ao abrir o terminal serial (115200 baud), uma das mensagens abaixo será confirm
 =======================================================
  MODO SOFTAP ATIVADO!
  Conecte seu celular/PC no Wi-Fi: Sugarcane-AI-AP
- Senha: sugarcane2026
+ Senha: (rede aberta por padrão, ou valor configurado em NVS/Kconfig)
  Acesse o Dashboard em: http://192.168.4.1 ou http://sugarcane.local
 =======================================================
 ```
@@ -163,8 +163,8 @@ Quando a inferência é concluída, a ESP32 responde no seguinte formato:
 ```json
 {
   "status": "sucesso",
-  "decode_ms": 38,
-  "inferencia_ms": 172,
+  "decode_ms": 94,
+  "inferencia_ms": 283,
   "resultados": [
     { "label": "Banded Chlorosis", "score": 0.0012 },
     { "label": "Brown Spot",       "score": 0.0150 },
@@ -191,7 +191,7 @@ Quando a inferência é concluída, a ESP32 responde no seguinte formato:
 
 | Sintoma / Mensagem | Causa Provável | Solução |
 | :--- | :--- | :--- |
-| **ESP32 não conecta no Wi-Fi STA** | Nome da rede ou senha divergentes. | O firmware ativará automaticamente o SoftAP `Sugarcane-AI-AP` (192.168.4.1). Para reconfigurar o roteador, altere `WIFI_STA_SSID` e `WIFI_STA_PASS` em [`src/wifi_setup.cpp`](file:///home/victor/projects/sugarcane/src/wifi_setup.cpp#L12-L13) e faça novo upload. |
+| **ESP32 não conecta no Wi-Fi STA** | Nome da rede ou senha divergentes. | O firmware ativará automaticamente o SoftAP `Sugarcane-AI-AP` (192.168.4.1). Para reconfigurar o roteador, grave as chaves `sta_ssid`/`sta_pass` no NVS (namespace `wifi_cfg`) ou configure `CONFIG_SUGARCANE_WIFI_STA_SSID` e `CONFIG_SUGARCANE_WIFI_STA_PASS` via `pio run -t menuconfig` / `sdkconfig.local` (conforme [`src/wifi_setup.cpp`](file:///home/victor/projects/sugarcane/src/wifi_setup.cpp) e [`src/Kconfig.projbuild`](file:///home/victor/projects/sugarcane/src/Kconfig.projbuild)). |
 | **`status: "erro", "Falha no classificador"`** | O arquivo do modelo não está na partição LittleFS. | Certifique-se de que o arquivo está em `data/model_mbnet_int8.tflite` e rode `pio run -t uploadfs`. |
 | **Dashboard web não abre no navegador** | Assets web não gravados na partição LittleFS. | Execute `python3 scripts/build_and_compress_frontend.py` seguido de `pio run -t uploadfs` para enviar os assets gzip para `/storage/www/`. |
 | **`status: "erro", "Falha ao ler JPEG"`** | Arquivo corrompido ou formato não suportado (ex: PNG, WebP). | Envie apenas imagens comprimidas em JPEG/JPG padrão. |

@@ -27,7 +27,7 @@ O trabalho engloba pesquisa teórica, curadoria e auditoria criptográfica de da
 
 O projeto **Sugarcane** materializa uma solução tecnológica integral que conecta Ciência de Dados Agronômica, Engenharia de Modelos Neurais Compactos (TinyML) e Otimização de Hardware de Baixo Nível. 
 
-A arquitetura proposta substitui paradigmas convencionais — dependentes de conectividade de rede contínua para computação em nuvem ou processadores gráficos de elevado consumo de energia (GPUs/TPUs) — por um nó microcontrolado totalmente autônomo baseado no **ESP32-S3 N8R16** (Dual-Core Xtensa LX7 a 240 MHz, extensões vetoriais PIE SIMD de 128 bits, 512 KB de SRAM interna e 8 MB de Octal PSRAM operando a 80 MHz DDR).
+A arquitetura proposta substitui paradigmas convencionais — dependentes de conectividade de rede contínua para computação em nuvem ou processadores gráficos de elevado consumo de energia (GPUs/TPUs) — por um nó microcontrolado totalmente autônomo baseado no **ESP32-S3 N16R8** (Dual-Core Xtensa LX7 a 240 MHz, 16 MB de Flash, 8 MB de Octal PSRAM operando a 80 MHz DDR, 512 KB de SRAM interna e extensões vetoriais PIE SIMD de 128 bits).
 
 ### Principais Conquistas Técnicas
 * **Auditoria Criptográfica do Dataset:** Identificação e expurgo de 747 duplicatas internas (*data leakage*) e 614 imagens com colisão cruzada de rótulos entre classes distintas (306 pares conflitantes, como *Pokkah Boeng* vs. *smut*), sanando o colapso estatístico da função de custo.
@@ -36,11 +36,11 @@ A arquitetura proposta substitui paradigmas convencionais — dependentes de con
   * Aceleração vetorial SIMD por meio da biblioteca `esp-nn`, com alocação do *Scratch Buffer* temporário na **SRAM interna de baixa latência** (eliminando faltas de cache na PSRAM externa).
   * Execução paralela *Dual-Core Fork-Join* (divisão de blocos de filtros convolucionais entre o Core 0 e o Core 1).
   * Ajuste do barramento da Octal PSRAM para **80 MHz DDR** (+100% de largura de banda) e compilação em nível `-O2`.
-* **Desempenho em Silício Físico (Benchmark de 9.269 Imagens):**
+* **Desempenho em Silício Físico (`v08` — Benchmark de 9.269 Imagens e Lote Limpo):**
   * **Tempo de inferência neural:** **283,4 ms** (11 classes com MobileNetV2 $\alpha=0.35$ quantizada em INT8).
-  * **Decodificação JPEG + BoxAvg:** **92,6 ms** (resolução de $160\times 160\times 3$).
-  * **Tempo total do ciclo:** **376,0 ms** ($\approx 2,66\text{ FPS}$).
-  * **Acurácia no dataset primário (6.748 imagens):** **92,43%** com índice médio de confiança de **87,48%**.
+  * **Decodificação JPEG + BoxAvg:** **92,6 ms** global no lote de 9.269 fotos (**98,2 ms** no primário / **102,7 ms** no lote limpo de 550 fotos).
+  * **Tempo total do ciclo on-chip:** **376,0 ms** ($\approx 2,66\text{ FPS}$).
+  * **Acurácia auditada do `v08`:** **`89,82%`** (`494/550`) no lote limpo em silício; **`89,41%`** (`962/1.076`) na partição inédita `val/`; **`82,26%`** (`5.551/6.748`) no diretório primário bruto completo (que inclui 614 colisões MD5 expurgadas do treino) e **`3,13%`** (`79/2.521`) no *Archive* (*Domain Shift*).
 * **Co-Simulação Hardware-in-the-Loop (HIL) MAVLink:** Telemetria simulando voo autônomo em grade sobre talhão comercial de 50 hectares, com exportação automática de mapas de calor 2D/3D e camadas vetoriais GeoJSON para pulverização em taxa variável.
 * **Monografia Acadêmica em LaTeX:** Estrutura modular em conformidade com as normas da ABNT ([tcc/](file:///home/victor/projects/sugarcane/tcc)) e artigo para publicação científica com compilação automatizada.
 
@@ -53,11 +53,12 @@ Toda a documentação técnica, relatórios de benchmark, estudos teóricos, pla
 | Pasta / Domínio | Documentos Principais | Escopo |
 | :--- | :--- | :--- |
 | **[`docs/01_visao_geral/`](docs/01_visao_geral/)** | [01_TIMELINE_E_HISTORICO_DA_APLICACAO.md](docs/01_visao_geral/01_TIMELINE_E_HISTORICO_DA_APLICACAO.md) • [02_REALIZACOES_E_MARCOS_DO_PROJETO.md](docs/01_visao_geral/02_REALIZACOES_E_MARCOS_DO_PROJETO.md) • [03_DOCUMENTACAO_TECNICA_E_ARQUITETURA.md](docs/01_visao_geral/03_DOCUMENTACAO_TECNICA_E_ARQUITETURA.md) • [04_GUIA_DE_USO_E_OPERACAO.md](docs/01_visao_geral/04_GUIA_DE_USO_E_OPERACAO.md) • [05_DIAGNOSTICO_PENDENCIAS_E_ROADMAP.md](docs/01_visao_geral/05_DIAGNOSTICO_PENDENCIAS_E_ROADMAP.md) | Timeline cronológica unificada, marcos de engenharia, arquitetura do firmware, guia de uso e roadmap. |
-| **[`docs/02_engenharia_de_dados_e_modelos/`](docs/02_engenharia_de_dados_e_modelos/)** | [01_AUDITORIA_MD5_DATASET_E_TREINAMENTO_V08.md](docs/02_engenharia_de_dados_e_modelos/01_AUDITORIA_MD5_DATASET_E_TREINAMENTO_V08.md) • [02_ABLACAO_MULTIESCALA_E_GRAFICOS_V09.md](docs/02_engenharia_de_dados_e_modelos/02_ABLACAO_MULTIESCALA_E_GRAFICOS_V09.md) • [03_FUNDAMENTACAO_QUANTIZACAO_INT8_E_QAT.md](docs/02_engenharia_de_dados_e_modelos/03_FUNDAMENTACAO_QUANTIZACAO_INT8_E_QAT.md) • [04_ROBUSTEZ_ESTATISTICA_E_SEMENTES_ALEATORIAS.md](docs/02_engenharia_de_dados_e_modelos/04_ROBUSTEZ_ESTATISTICA_E_SEMENTES_ALEATORIAS.md) • [05_ESTUDO_MUNDO_FECHADO_E_DETECCAO_OOD.md](docs/02_engenharia_de_dados_e_modelos/05_ESTUDO_MUNDO_FECHADO_E_DETECCAO_OOD.md) | Auditoria criptográfica MD5, evolução CNN (`v07`→`v09`), teoria INT8/QAT, robustez estatística e OOD. |
+| **[`docs/02_engenharia_de_dados_e_modelos/`](docs/02_engenharia_de_dados_e_modelos/)** | [01_AUDITORIA_MD5_DATASET_E_TREINAMENTO_V08.md](docs/02_engenharia_de_dados_e_modelos/01_AUDITORIA_MD5_DATASET_E_TREINAMENTO_V08.md) • [02_ABLACAO_MULTIESCALA_E_GRAFICOS_V09.md](docs/02_engenharia_de_dados_e_modelos/02_ABLACAO_MULTIESCALA_E_GRAFICOS_V09.md) • [03_FUNDAMENTACAO_QUANTIZACAO_INT8_E_QAT.md](docs/02_engenharia_de_dados_e_modelos/03_FUNDAMENTACAO_QUANTIZACAO_INT8_E_QAT.md) • [04_ROBUSTEZ_ESTATISTICA_E_SEMENTES_ALEATORIAS.md](docs/02_engenharia_de_dados_e_modelos/04_ROBUSTEZ_ESTATISTICA_E_SEMENTES_ALEATORIAS.md) • [05_ESTUDO_MUNDO_FECHADO_E_DETECCAO_OOD.md](docs/02_engenharia_de_dados_e_modelos/05_ESTUDO_MUNDO_FECHADO_E_DETECCAO_OOD.md) • [06_ESTUDO_COMPARATIVO_VERSOES_MOBILENET_E_VIABILIDADE_ESP32S3.md](docs/02_engenharia_de_dados_e_modelos/06_ESTUDO_COMPARATIVO_VERSOES_MOBILENET_E_VIABILIDADE_ESP32S3.md) • [07_ANALISE_COMPARATIVA_TREINAMENTOS_V07_A_V10.md](docs/02_engenharia_de_dados_e_modelos/07_ANALISE_COMPARATIVA_TREINAMENTOS_V07_A_V10.md) | Auditoria criptográfica MD5, evolução CNN (`v07`→`v10`), viabilidade MobileNet, teoria INT8/QAT, robustez estatística e OOD. |
 | **[`docs/03_processamento_de_imagem/`](docs/03_processamento_de_imagem/)** | [01_ANALISE_MATEMATICA_JPEGDRAW_COR_E_AMOSTRAGEM.md](docs/03_processamento_de_imagem/01_ANALISE_MATEMATICA_JPEGDRAW_COR_E_AMOSTRAGEM.md) • [02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md](docs/03_processamento_de_imagem/02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md) • [03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md](docs/03_processamento_de_imagem/03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md) • [04_ACELERACAO_IDCT_240MHZ_E_OTIMIZACAO_BOXAVG.md](docs/03_processamento_de_imagem/04_ACELERACAO_IDCT_240MHZ_E_OTIMIZACAO_BOXAVG.md) • `dados/*.csv` | Avaliação dos 8 algoritmos `JPEGDraw()`, BoxAvg RGB8888, IDCT `1/4`–`1/2`, LUTs SRAM e planilhas CSV. |
 | **[`docs/04_otimizacao_hardware_e_firmware/`](docs/04_otimizacao_hardware_e_firmware/)** | [01_OTIMIZACAO_SRAM_E_FORK_JOIN_DUAL_CORE_ESP_NN.md](docs/04_otimizacao_hardware_e_firmware/01_OTIMIZACAO_SRAM_E_FORK_JOIN_DUAL_CORE_ESP_NN.md) • [02_FASE1_PSRAM_80MHZ_BOXACC8B_REDE_E_V08.md](docs/04_otimizacao_hardware_e_firmware/02_FASE1_PSRAM_80MHZ_BOXACC8B_REDE_E_V08.md) • [03_ESPECIFICACAO_DASHBOARD_VUE3_TELEMETRIA_E_GPS.md](docs/04_otimizacao_hardware_e_firmware/03_ESPECIFICACAO_DASHBOARD_VUE3_TELEMETRIA_E_GPS.md) • [04_FASE2_HOMOLOGACAO_DASHBOARD_VUE3_E_TELEMETRIA.md](docs/04_otimizacao_hardware_e_firmware/04_FASE2_HOMOLOGACAO_DASHBOARD_VUE3_E_TELEMETRIA.md) | Scratch SRAM, Fork-Join `esp-nn`, PSRAM 80 MHz DDR, rede híbrida STA/SoftAP, mDNS e dashboard Vue 3. |
 | **[`docs/05_testes_de_desempenho/`](docs/05_testes_de_desempenho/)** | [00_INDICE_E_CRONOLOGIA_DE_BENCHMARKS.md](docs/05_testes_de_desempenho/00_INDICE_E_CRONOLOGIA_DE_BENCHMARKS.md) • Relatórios `01` a `06` • `dados/*.csv` | Cronologia e relatórios de todos os benchmarks em silício físico (550, 132 e 9.269 imagens) com dados brutos. |
 | **[`docs/06_simulacao_hil_e_sig/`](docs/06_simulacao_hil_e_sig/)** | [01_CO_SIMULACAO_HIL_MAVLINK_E_MAPAS_DE_CALOR.md](docs/06_simulacao_hil_e_sig/01_CO_SIMULACAO_HIL_MAVLINK_E_MAPAS_DE_CALOR.md) • `mapas_e_dados/` | Co-simulação HIL MAVLink (55 waypoints), GeoJSON, HTML interativo Leaflet, mapas KDE PNG e CSV. |
+| **[`docs/07_mapeamento_desenvolvimento_e_arquitetura/`](docs/07_mapeamento_desenvolvimento_e_arquitetura/)** | [00_INDICE_MAPEAMENTO_DO_PROJETO.md](docs/07_mapeamento_desenvolvimento_e_arquitetura/00_INDICE_MAPEAMENTO_DO_PROJETO.md) • Relatórios `01` a `05` | Histórico dos 74 commits, 10 etapas evolutivas, ADRs, inventário de módulos e maturidade. |
 
 ---
 
@@ -70,7 +71,7 @@ flowchart TD
     end
 
     subgraph HardwareISP ["Processamento de Imagem (image_processor.cpp)"]
-        DEC["JPEG IDCT Scale 1/4 ou 1/8"]
+        DEC["JPEG IDCT Scale 1/4 ou 1/2"]
         CONV["Decodificação 24-bit Nativa (RGB8888)"]
         LUT["Amostragem Acelerada via LUT em SRAM"]
         BOX["Box Averaging (Filtro Anti-Aliasing Média de Caixa)"]
@@ -121,6 +122,9 @@ O desenvolvimento dos classificadores neurais baseou-se em três etapas metodol�
    * **Estudo de Ablação Multi-Escala:** Avaliação sistemática de $\alpha = 0.35$ (~410k parâmetros), $\alpha = 0.50$ (~700k parâmetros) e $\alpha = 0.75$ (~1,38M parâmetros).
    * **Estratégias de Regularização Adaptativa:** Injeção de ruído gaussiano (simulando ruído térmico de sensor), *MixUp* na Fase 1 e 2, *Dropout* escalonado (0.30 a 0.50), regularização L2 e congelamento seletivo de 25% a 45% das camadas do extrator.
    * Modelos e arquivos de cabeçalho exportados disponíveis em [models/v9/](file:///home/victor/projects/sugarcane/models/v9/).
+4. [notebooks/cane_disease_esp32s3_v10.ipynb](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v10.ipynb):  
+   * **Escalonamento Composto e 4 Fases:** Avaliação multi-resolução (`192×192` e `224×224`), `SpatialDropout2D` pré-GAP e *Clean Cooldown*.
+   * Modelos e relatórios exportados disponíveis em [models/v10/](file:///home/victor/projects/sugarcane/models/v10/) (mantendo `v08` como binário embarcado em [data/model_mbnet_int8.tflite](file:///home/victor/projects/sugarcane/data/model_mbnet_int8.tflite)).
 
 ---
 
@@ -130,10 +134,10 @@ Os ensaios de desempenho foram realizados no **dispositivo físico real** (ESP32
 
 | Relatório de Teste | Arquivo de Dados Brutos | Escopo e Principais Conclusões |
 | :--- | :--- | :--- |
-| [RELATORIO_DATASET_COMPLETO.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/05_BENCHMARK_EXAUSTIVO_DATASET_COMPLETO_9269.md) | [resultado_inferencia_dataset_completo.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/05_dataset_completo_9269.csv) | **Avaliação exaustiva de 9.269 imagens** (6.748 primárias + 2.521 do conjunto de arquivo). Acurácia de 92,43%, latência de 283,4 ms e caracterização formal do Deslocamento de Domínio (*Domain Shift*). |
-| [RELATORIO_COMPARATIVO_JPEGDRAW_V08.md](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md) | [resultado_comparativo_jpegdraw_v08.csv](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/02_jpegdraw_8modos_v08_550brutas.csv) | Comparativo experimental entre os Modos 0, 1, 2, 4 e 7 sob o modelo v08, comprovando a eficácia do BoxAvg em 24 bits. |
-| [RELATORIO_DESEMPENHO_ESP_NN_SRAM_LIMPO.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/04_BENCHMARK_PSRAM80MHZ_V08_LIMPO_550.md) | [resultado_inferencia_espnn_sram_limpo.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/04_psram80mhz_v08_limpo_550.csv) | Mensuração do ganho de aproximadamente 10 ms por inferência obtido ao realocar os buffers da PSRAM para a SRAM interna. |
-| [RELATORIO_DESEMPENHO_DUALCORE.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/02_BENCHMARK_PIPELINE_DUAL_CORE_V07_550.md) | [resultado_inferencia_dualcore.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/02_pipeline_dual_core_v07_550.csv) | Análise da divisão paralela de trabalho (*Fork-Join*) entre os dois núcleos Xtensa LX7. |
+| [05_BENCHMARK_EXAUSTIVO_DATASET_COMPLETO_9269.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/05_BENCHMARK_EXAUSTIVO_DATASET_COMPLETO_9269.md) | [05_dataset_completo_9269.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/05_dataset_completo_9269.csv) | **Avaliação exaustiva de 9.269 imagens** (`v08` @ `283,4 ms`): `82,26%` (`5.551/6.748`) no primário bruto (c/ 614 colisões), `3,13%` no *Archive* (*Domain Shift*) e `92,6 ms` dec global. |
+| [03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md) | [02_jpegdraw_8modos_v08_550brutas.csv](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/02_jpegdraw_8modos_v08_550brutas.csv) | Comparativo experimental entre os 8 modos `JPEGDraw()` sob o modelo `v08` (`91,09%` limpo e `89,41%` em `val/` no Modo 7). |
+| [04_BENCHMARK_PSRAM80MHZ_V08_LIMPO_550.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/04_BENCHMARK_PSRAM80MHZ_V08_LIMPO_550.md) | [04_psram80mhz_v08_limpo_550.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/04_psram80mhz_v08_limpo_550.csv) | Salto de silício da Fase 1 (`v08` em Flash + PSRAM 80 MHz DDR + `-O2` + BoxAcc 8B + `WIFI_PS_NONE`): redução de `336,3 ms` para `283,4 ms` (`-52,9 ms`) e `89,82%` nas 550 amostras limpas. |
+| [02_BENCHMARK_PIPELINE_DUAL_CORE_V07_550.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/02_BENCHMARK_PIPELINE_DUAL_CORE_V07_550.md) | [02_pipeline_dual_core_v07_550.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/02_pipeline_dual_core_v07_550.csv) | Análise do Macro-Pipeline assíncrono FreeRTOS (Core 0 + Core 1) com *Double Buffering* em PSRAM (`+34%` de vazão no lote, `82,55%` `v07`). |
 | [RELATORIO_COMPARATIVO_JPEGDRAW.md](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md) | [resultado_comparativo_jpegdraw.csv](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/01_jpegdraw_8modos_v07_550brutas.csv) | Diagnóstico do viés sistemático de truncamento (-2,90 LSB) presente no método legado RGB565. |
 | [RELATORIO_DESEMPENHO.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/01_BENCHMARK_BASELINE_SINGLE_CORE_V07_550.md) | [resultado_inferencia.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/01_baseline_single_core_v07_550.csv) | Medições da linha de base inicial do modelo v07. |
 
@@ -168,15 +172,20 @@ sugarcane/
 │   ├── image_processor.cpp/.h  # Decodificação JPEG, BoxAvg, tabelas FastLUT e rotinas de cor
 │   ├── tflite_classifier.cpp/.h# Integração TFLite Micro, aceleração esp-nn SIMD e alocador
 │   ├── web_server.cpp/.h       # Servidor HTTP/WebSocket com dashboard '/' e endpoint '/ws'
-│   └── wifi_setup.cpp/.h       # Configuração e monitoramento do enlace Wi-Fi Station
+│   ├── wifi_setup.cpp/.h       # Configuração híbrida STA/SoftAP, NVS/Kconfig e mDNS
+│   ├── gps_neo6m.cpp/.h        # Driver UART2 (RX=18, TX=17) e parser NMEA ($GxGGA)
+│   └── Kconfig.projbuild       # Opções de menuconfig (Wi-Fi, pinos GPS, auth_token)
+├── frontend/                   # Dashboard SPA offline em Vue.js 3 + Vite + Leaflet
 ├── data/                       # Arquivos gravados na partição LittleFS da memória Flash
+│   ├── www/                    # Bundle estático Gzip servido pelo ESP32-S3
 │   └── model_mbnet_int8.tflite # Modelo neural MobileNetV2 INT8 v08 compilado (624 KB)
 ├── notebooks/                  # Cadernos Jupyter de experimentação, limpeza e treino QAT
 │   ├── cane_disease_esp32s3_v07.ipynb # Baseline v07
 │   ├── cane_disease_esp32s3_v08.ipynb # Pipeline v08 (Auditoria MD5, Split Estratificado)
-│   └── cane_disease_esp32s3_v09.ipynb # Estudo de ablação v09 (α=0.35, 0.50 e 0.75)
-├── models/                     # Modelos gerados e cabeçalhos C++ derivados da versão v09
-│   └── v9/                     # Binários INT8 e cabeçalho model_cane_disease.h
+│   ├── cane_disease_esp32s3_v09.ipynb # Estudo de ablação v09 (α=0.35, 0.50 e 0.75)
+│   └── cane_disease_esp32s3_v10.ipynb # Escalonamento composto v10 (192x192 / 224x224)
+├── models/                     # Modelos gerados e cabeçalhos C++ (v7 a v10)
+│   ├── v7/ .. v10/             # Binários INT8, cabeçalhos e relatórios de treinamento
 ├── model_inference_tests/      # Scripts Python de avaliação e benchmarking no ESP32-S3
 │   ├── run_evaluation.py       # Benchmark sequencial Single-Core
 │   ├── run_evaluation_dualcore.py # Benchmark assíncrono Dual-Core Pipelined
@@ -194,7 +203,8 @@ sugarcane/
 │   ├── 03_processamento_de_imagem/ # Análise e benchmarks dos 8 modos JPEGDraw, IDCT + dados/*.csv
 │   ├── 04_otimizacao_hardware_e_firmware/ # SRAM/Fork-Join esp-nn, Fase 1, SPA Vue 3 e Fase 2
 │   ├── 05_testes_de_desempenho/# Relatórios de benchmarks em silício (01 a 06) + dados/*.csv
-│   └── 06_simulacao_hil_e_sig/ # Co-simulação HIL MAVLink + mapas_e_dados/ (GeoJSON, HTML, PNG, CSV)
+│   ├── 06_simulacao_hil_e_sig/ # Co-simulação HIL MAVLink + mapas_e_dados/ (GeoJSON, HTML, PNG, CSV)
+│   └── 07_mapeamento_desenvolvimento_e_arquitetura/ # Histórico de commits, ADRs, módulos e maturidade
 └── tcc/                        # Monografia de Graduação em LaTeX (Normas ABNT / IFPE)
     ├── main.tex / main_standalone.tex # Arquivos-fonte mestres
     ├── config.tex / referencias.bib   # Configurações tipográficas e referências bibliográficas

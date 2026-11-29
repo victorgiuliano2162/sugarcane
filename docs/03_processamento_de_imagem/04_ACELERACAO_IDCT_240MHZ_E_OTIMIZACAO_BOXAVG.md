@@ -3,7 +3,7 @@
 **Data:** 07 de Novembro de 2026  
 **Autor:** Engenharia de Sistemas Embarcados e Edge AI  
 **Hardware Alvo:** ESP32-S3 (Dual-Core Xtensa LX7 @ 240 MHz, 512 KB SRAM Interna, 8 MB Octal PSRAM)  
-**Modelo Neural:** `data/model_mbnet_int8.tflite` (MobileNetV3Small Int8 v08, entrada $160 \times 160 \times 3$, 11 classes)  
+**Modelo Neural:** `data/model_mbnet_int8.tflite` (MobileNetV2 $\alpha=0,35$ Int8; entrada $160 \times 160 \times 3$, 11 classes — *nota: durante a medição física abaixo em 07/11 18:19, a partição `/storage` ainda executava `v07`*)  
 
 ---
 
@@ -115,7 +115,7 @@ Para superar o gargalo de ~1.123 ms na decodificação e potencializar ainda mai
 
 ## 5. Resultados Empíricos Medidos no Hardware ESP32-S3 (550 Imagens)
 
-O teste completo sobre as 550 fotos do dataset foi executado e registrado em [`docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv) e consolidado no [`docs/05_testes_de_desempenho/03_BENCHMARK_SRAM_FORK_JOIN_240MHZ_BRUTO_550.md`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/03_BENCHMARK_SRAM_FORK_JOIN_240MHZ_BRUTO_550.md):
+O teste completo sobre as 550 fotos brutas do dataset foi executado em `07/11 18:19` e registrado em [`docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv) e consolidado no [`docs/05_testes_de_desempenho/03_BENCHMARK_SRAM_FORK_JOIN_240MHZ_BRUTO_550.md`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/03_BENCHMARK_SRAM_FORK_JOIN_240MHZ_BRUTO_550.md) *(nota histórica: nesta medição a partição LittleFS ainda retinha o binário `v07`, explicando a acurácia de `83,09%` e `smut 4,0%`, antes do `uploadfs` do `v08` na Fase 1)*:
 
 | Métrica no Hardware ESP32-S3 | Fase 1: Baseline Single-Core | Fase 2: Pipeline Dual-Core PSRAM | Fase 3: SRAM + Fork-Join (160 MHz) | **Fase 4: 240 MHz + IDCT 1/4 + BoxAvg (CONCLUÍDO)** | Ganho vs Original |
 | :--- | :---: | :---: | :---: | :---: | :---: |

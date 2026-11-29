@@ -68,7 +68,7 @@ flowchart LR
 
 ---
 
-## 4. Mapa de Memória Consolidado (ESP32-S3 N8R16)
+## 4. Mapa de Memória Consolidado (ESP32-S3 N16R8)
 
 ### 4.1. Flash Quad SPI (16 MB — [partitions.csv](../../partitions.csv))
 * `nvs` (`0x4000`), `otadata` (`0x2000`), `phy_init` (`0x1000`), `factory` (**4 MB**, firmware C++), `storage` (**10 MB**, LittleFS contendo `/storage/model_mbnet_int8.tflite`, `/storage/www/*` e `/storage/inspections.csv`).

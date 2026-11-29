@@ -14,7 +14,7 @@ Este diretório concentra toda a documentação técnica, relatórios de benchma
 | **[`04_otimizacao_hardware_e_firmware/`](04_otimizacao_hardware_e_firmware/)** | Engenharia de baixo nível no ESP32-S3: SRAM interna, Fork-Join `esp-nn`, PSRAM 80 MHz DDR, rede híbrida e dashboard Vue.js 3. |
 | **[`05_testes_de_desempenho/`](05_testes_de_desempenho/)** | Cronologia e relatórios de todos os benchmarks executados no hardware físico ESP32-S3, com dados brutos em `dados/`. |
 | **[`06_simulacao_hil_e_sig/`](06_simulacao_hil_e_sig/)** | Co-simulação Hardware-in-the-Loop (HIL) MAVLink e produtos cartográficos (GeoJSON, HTML interativo, PNGs KDE e CSV) em `mapas_e_dados/`. |
-| **[`07_mapeamento_desenvolvimento_e_arquitetura/`](07_mapeamento_desenvolvimento_e_arquitetura/)** | Mapeamento integral dos 73 commits, 10 etapas evolutivas, 10 viradas de arquitetura, inventário de módulos, pontos de execução e maturidade atual. |
+| **[`07_mapeamento_desenvolvimento_e_arquitetura/`](07_mapeamento_desenvolvimento_e_arquitetura/)** | Mapeamento integral dos 74 commits (até `130f981`), 10 etapas evolutivas, 10 viradas de arquitetura, inventário de módulos, pontos de execução e maturidade atual. |
 
 ---
 
@@ -40,6 +40,7 @@ Este diretório concentra toda a documentação técnica, relatórios de benchma
 | 04 | [04_ROBUSTEZ_ESTATISTICA_E_SEMENTES_ALEATORIAS.md](02_engenharia_de_dados_e_modelos/04_ROBUSTEZ_ESTATISTICA_E_SEMENTES_ALEATORIAS.md) | Análise de variância estocástica, impacto de sementes aleatórias, $\text{IC}_{95\%}$ e protocolo *Multi-Seed*. |
 | 05 | [05_ESTUDO_MUNDO_FECHADO_E_DETECCAO_OOD.md](02_engenharia_de_dados_e_modelos/05_ESTUDO_MUNDO_FECHADO_E_DETECCAO_OOD.md) | Estudo de vulnerabilidade OOD (não-cana) e estratégias de mitigação (pré-filtro ExG, 12ª classe e thresholding). |
 | 06 | [06_ESTUDO_COMPARATIVO_VERSOES_MOBILENET_E_VIABILIDADE_ESP32S3.md](02_engenharia_de_dados_e_modelos/06_ESTUDO_COMPARATIVO_VERSOES_MOBILENET_E_VIABILIDADE_ESP32S3.md) | Estudo comparativo das versões da MobileNet (V1–V4, esclarecimento "V5") e análise de viabilidade no ESP32-S3. |
+| 07 | [07_ANALISE_COMPARATIVA_TREINAMENTOS_V07_A_V10.md](02_engenharia_de_dados_e_modelos/07_ANALISE_COMPARATIVA_TREINAMENTOS_V07_A_V10.md) | Análise comparativa consolidada dos treinamentos `v07` a `v10` (métricas Float32/Int8, recall por classe e co-design). |
 
 ---
 
@@ -99,7 +100,7 @@ Este diretório concentra toda a documentação técnica, relatórios de benchma
 | # | Documento | Descrição |
 | :-: | :--- | :--- |
 | 00 | [00_INDICE_MAPEAMENTO_DO_PROJETO.md](07_mapeamento_desenvolvimento_e_arquitetura/00_INDICE_MAPEAMENTO_DO_PROJETO.md) | Índice mestre da série, fluxo de leitura por perfil e resumo quantitativo ponta a ponta. |
-| 01 | [01_ETAPAS_DE_DESENVOLVIMENTO_E_HISTORICO_DE_COMMITS.md](07_mapeamento_desenvolvimento_e_arquitetura/01_ETAPAS_DE_DESENVOLVIMENTO_E_HISTORICO_DE_COMMITS.md) | Mapeamento integral dos 73 commits em 10 etapas evolutivas (`06/11` a `23/11`), reversões e lições operacionais. |
+| 01 | [01_ETAPAS_DE_DESENVOLVIMENTO_E_HISTORICO_DE_COMMITS.md](07_mapeamento_desenvolvimento_e_arquitetura/01_ETAPAS_DE_DESENVOLVIMENTO_E_HISTORICO_DE_COMMITS.md) | Mapeamento integral dos 74 commits (até `130f981`) em 10 etapas evolutivas (`06/11` a `23/11`), reversões e lições operacionais. |
 | 02 | [02_VIRADAS_DE_ARQUITETURA_E_DECISOES_TECNICAS.md](07_mapeamento_desenvolvimento_e_arquitetura/02_VIRADAS_DE_ARQUITETURA_E_DECISOES_TECNICAS.md) | 10 viradas de arquitetura (ADRs) com problema, causa raiz, decisão, impacto e tabela das 6 gerações. |
 | 03 | [03_MAPA_DE_IMPLEMENTACAO_E_MODULOS.md](07_mapeamento_desenvolvimento_e_arquitetura/03_MAPA_DE_IMPLEMENTACAO_E_MODULOS.md) | Inventário técnico de `src/`, `managed_components/`, tasks FreeRTOS, mapa de memória, `frontend/`, `scripts/` e `notebooks/`. |
 | 04 | [04_PONTOS_DE_EXECUCAO_E_FLUXOS_OPERACIONAIS.md](07_mapeamento_desenvolvimento_e_arquitetura/04_PONTOS_DE_EXECUCAO_E_FLUXOS_OPERACIONAIS.md) | Sequência de boot (`app_main`), fluxo WS/FreeRTOS, catálogo de rotas HTTP/WS JSON e comandos de execução. |

@@ -3,8 +3,8 @@
 **Data da Avaliação:** 08/11/2026 08:42:57  
 **Dispositivo Físico:** ESP32-S3 DevKitM-1 (Dual-Core Xtensa LX7 @ 240 MHz, 512 KB SRAM, 8 MB Octal PSRAM @ 80 MHz DDR)  
 **Firmware:** Sugarcane Classifier v5.0 (Fork-Join esp-nn + BoxAvg RGB8888 24-bit + PSRAM 80 MHz DDR + -O2)  
-**Modelo Neural:** `data/model_mbnet_int8.tflite` (MobileNetV3Small Int8 v08, 160x160x3, 11 classes)  
-**Planilha de Dados Brutos:** [`resultado_inferencia_dataset_completo.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/05_dataset_completo_9269.csv)  
+**Modelo Neural:** `data/model_mbnet_int8.tflite` (**MobileNetV2 $\alpha=0,35$ Int8 `v08`**, MD5: `95abc002c2e9c49175c9f5cc69a1a909`, 160x160x3, 11 classes)  
+**Planilha de Dados Brutos:** [`05_dataset_completo_9269.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/05_dataset_completo_9269.csv)  
 
 ---
 
@@ -22,6 +22,10 @@
 | **Confiança Média no Dataset Primário** | **82.33%** |
 | **Acurácia Mapeada no Dataset Archive** | **3.13%** (79/2,521 acertos) |
 | **Confiança Média no Dataset Archive** | **71.30%** |
+
+> **Nota Técnica (Composição Amostral e Decomposição de Latência):**
+> - **Composição do Dataset Primário (`6.748` fotos):** Inclui `train/` (`4.313`), `val/` (`1.076`), `747` duplicatas internas e **`614` arquivos com colisão cruzada MD5** expurgados do treino do `v08`. Isso explica a acurácia global de **`82,26%` (`5.551/6.748`)** — e `64,73%` nas `550 brutas` — frente aos **`89,82%`** no lote limpo, mantendo **`0` erros cruzados** entre `smut` e `Pokkah Boeng`.
+> - **Decomposição da Latência On-Chip:** No primário (`6.748` fotos maiores), a média foi **`98,2 ms` dec + `283,4 ms` inf = `381,5 ms`**; no *Archive* (`2.521` fotos menores), **`77,9 ms` dec + `283,4 ms` inf = `361,3 ms`** — resultando na média ponderada global de **`92,6 ms` + `283,4 ms` = `376,0 ms`**.
 
 ---
 

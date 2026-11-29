@@ -119,10 +119,9 @@ Para corrigir definitivamente o problema do dataset na etapa de carregamento e e
 ### 3.3. Data Augmentation Preservador de Bordas (Célula 7)
 - Reduzimos `RandomRotation` de `0.15` ($\pm 54^\circ$) para `0.05` ($\pm 18^\circ$) e `RandomZoom` de `0.15` para `(-0.08, 0.05)` com `fill_mode="reflect"`, evitando cortar as pontas das folhas onde se localizam o chicote do `smut` e as lesões apicais do `Pokkah Boeng`.
 
-### 3.4. Head Dual-Pooling (`GlobalAveragePooling2D` + `GlobalMaxPooling2D`) no MobileNetV2 (Célula 14)
-- No `v07`, o mapa espacial $5 \times 5 \times 1280$ passava apenas por `GlobalAveragePooling2D`, diluindo lesões finas nos 25 blocos.
-- No `v08`, combinamos `GlobalAveragePooling2D` (cor/textura média da folha) + `MaxPool2D(pool_size=(5, 5))` (pico máximo da lesão localizada) via `layers.Add()`:
-  - **Operadores TFLite utilizados:** `MEAN`, `MAX_POOL_2D` e `ADD` — todos **100% Int8 nativos e acelerados por SIMD (`esp-nn`) no ESP32-S3**, com custo de tempo de inferência de **0 ms adicionais**!
+### 3.4. Cabeça de Classificação Enxuta no MobileNetV2 (Célula 14)
+- Uma cabeça *Dual-Pooling* (`GlobalAveragePooling2D + MaxPool2D(5,5) + Add()`) foi avaliada como proposta arquitetural, porém a versão final exportada na Célula 14 de `cane_disease_esp32s3_v08.ipynb` (e gravada em `data/model_mbnet_int8.tflite`) manteve a cabeça enxuta **`GlobalAveragePooling2D -> Dropout(0.30) -> Dense(11)`**.
+- **Operadores TFLite utilizados (65 ops no grafo):** estritamente os 6 operadores acelerados no `MicroMutableOpResolver<6>` em [`src/tflite_classifier.cpp`](file:///home/victor/projects/sugarcane/src/tflite_classifier.cpp) (`ADD`, `CONV_2D`, `DEPTHWISE_CONV_2D`, `FULLY_CONNECTED`, `MEAN`, `SOFTMAX`), sem `MAX_POOL_2D`.
 
 ### 3.5. Estabilização de `BatchNormalization` no Fine-Tuning e QAT (Células 12, 15, 17 e 19)
 - **Correção do choque na Época 1 do QAT no MobileNetV2:** Na Fase 2 do Fine-Tuning, descongelamos as camadas convolucionais mantendo as camadas `BatchNormalization` com `trainable = False`, preservando as estatísticas móveis e evitando que o QAT comece em 20% de acurácia.
