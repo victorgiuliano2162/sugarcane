@@ -4,7 +4,7 @@ Bateria de Testes Automatizada: Avaliação de Desempenho com Otimização de SR
 Paralelismo Dual-Core Fork-Join (esp-nn) e Decodificação JPEGDraw BoxAvg no ESP32-S3.
 
 Este script reproduz o protocolo experimental dos testes anteriores (550 imagens do dataset,
-11 classes x 50 amostras), enviando as imagens via WebSocket em modo Pipelined (2 imagens em trânsito)
+11 classes x 50 amostras), enviando as imagens via WebSocket em modo Sequencial Síncrono (Stop-and-Wait)
 para medir o ganho de tempo de inferência, tempo de decodificação, vazão (throughput) e acurácia.
 """
 
@@ -49,7 +49,7 @@ async def connect_ws(ws_url, max_retries=10, retry_delay=2.0):
             await asyncio.sleep(retry_delay)
     raise ConnectionError(f"Nao foi possivel conectar ao ESP32 no endereco {ws_url}")
 
-async def run_benchmark(ws_url, samples_per_class, csv_path, report_path, use_clean=False):
+async def run_benchmark(ws_url, samples_per_class, csv_path, report_path, use_clean=False, model_version="v08"):
     os.makedirs(os.path.dirname(os.path.abspath(csv_path)), exist_ok=True)
 
     class_to_dir = {cls_name: cls_path for cls_name, cls_path in CLASSES}
@@ -96,7 +96,7 @@ async def run_benchmark(ws_url, samples_per_class, csv_path, report_path, use_cl
     print("=" * 72)
     print(" BATERIA DE TESTES DE INFERENCIA COM OTIMIZACAO SRAM E DUAL-CORE (ESP-NN)")
     print(f" Alvo WebSocket: {ws_url}")
-    print(f" Modo: Pipelined Streaming (Janela de 2 Requisicoes Concorrentes)")
+    print(f" Modo: Sequencial Síncrono (Stop-and-Wait) sobre WebSocket Persistente")
     print(f" Amostras: {total_samples} ({len(CLASSES)} classes x {samples_per_class} amostras)")
     print(f" CSV Saida: {csv_path}")
     print(f" Relatorio: {report_path}")
@@ -225,9 +225,9 @@ async def run_benchmark(ws_url, samples_per_class, csv_path, report_path, use_cl
     print(f" Tempo medio de decodificacao no ESP32: {statistics.mean([r['decode_ms'] for r in results]):.1f} ms")
     print("=" * 72)
 
-    generate_comparative_report(results, total_batch_seconds, total_batch_minutes, total_samples, samples_per_class, csv_path, report_path)
+    generate_comparative_report(results, total_batch_seconds, total_batch_minutes, total_samples, samples_per_class, csv_path, report_path, use_clean=use_clean, model_version=model_version)
 
-def generate_comparative_report(results, total_batch_seconds, total_batch_minutes, total_samples, samples_per_class, csv_path, report_path):
+def generate_comparative_report(results, total_batch_seconds, total_batch_minutes, total_samples, samples_per_class, csv_path, report_path, use_clean=False, model_version="v08"):
     all_classes = [c[0] for c in CLASSES]
 
     total_correct = sum(r["correct"] for r in results)
@@ -300,27 +300,36 @@ def generate_comparative_report(results, total_batch_seconds, total_batch_minute
     lines.append("# Relatório Comparativo de Desempenho: Otimização SRAM Interna e Paralelismo Fork-Join (esp-nn)\n\n")
     lines.append(f"**Data da Avaliação:** {time.strftime('%d/%m/%Y %H:%M:%S')}  \n")
     lines.append(f"**Dispositivo Alvo:** ESP32-S3 (Dual-Core Xtensa LX7 @ 240 MHz, 512 KB SRAM Interna, 8 MB Octal PSRAM)  \n")
-    lines.append(f"**Modelo Avaliado:** `data/model_mbnet_int8.tflite` (MobileNetV3Small Int8 v08, 160x160x3, 11 classes)  \n")
+    lines.append(f"**Modelo Avaliado:** `data/model_mbnet_int8.tflite` (MobileNetV2 α=0.35 Int8 {model_version}, 160x160x3, 11 classes)  \n")
     lines.append(f"**Otimizações Avaliadas:**\n")
     lines.append(f"1. `preferred_scratch_buffer` de **48 KB** na SRAM Interna para kernels de Convolução e Depthwise.\n")
     lines.append(f"2. Kernel SIMD estendido para Stem $3\\times3$ (`esp_nn_conv_s8_im2col_s3`) na SRAM.\n")
     lines.append(f"3. Paralelismo de Dados `Fork-Join` Multi-Core (`esp_nn_dual_core_enable`) com **25 KB** de scratch em SRAM.\n")
     lines.append(f"4. Requantização acelerada em Assembly SIMD (`CONFIG_NN_SKIP_NUDGE=y`).\n")
     lines.append(f"5. Pipeline Assíncrono com Double Buffer na PSRAM + Decodificação `JPEGDraw` Modo 7 (RGB8888 + BoxAvg + LUTs em SRAM).\n\n")
-    lines.append(f"**Dataset de Teste:** {total_samples} imagens ({len(CLASSES)} classes x {samples_per_class} amostras rigorosamente idênticas aos testes anteriores)  \n\n")
+    dataset_desc = "limpas sem colisão MD5 via `--clean`" if use_clean else "brutas em ordem alfabética"
+    lines.append(f"**Dataset de Teste:** {total_samples} imagens {dataset_desc} ({len(CLASSES)} classes x {samples_per_class} amostras)  \n\n")
 
     lines.append("---\n\n")
     lines.append("## 1. Quadro Comparativo Consolidado das Gerações do Firmware\n\n")
-    lines.append("| Métrica de Desempenho | Teste 1 (Single-Core Seq.) | Teste 2 (Pipeline Dual-Core) | Teste 3 (SRAM + Fork-Join esp-nn) | Ganho vs Teste 2 | Ganho vs Teste 1 |\n")
+    lines.append("| Métrica de Desempenho | Teste 1 (Single-Core Seq.) | Teste 2 (Pipeline Dual-Core) | Teste Atual (SRAM + Fork-Join esp-nn) | Ganho vs Teste 2 | Ganho vs Teste 1 |\n")
     lines.append("| :--- | :---: | :---: | :---: | :---: | :---: |\n")
     lines.append(f"| **Tempo Médio de Inferência** | `{t1_inf_ms:.1f} ms` | `{t2_inf_ms:.1f} ms` | **`{inf_mean:.1f} ms`** | **`{gain_inf_vs_t2:+.1f}%`** | **`{gain_inf_vs_t1:+.1f}%`** |\n")
     lines.append(f"| **Mediana da Inferência** | ~`625 ms` | ~`775 ms` | **`{inf_median:.1f} ms`** | - | - |\n")
     lines.append(f"| **Tempo Médio Decodificação JPEG** | `{t1_dec_ms:.1f} ms` | `{t2_dec_ms:.1f} ms` | **`{dec_mean:.1f} ms`** | `{((t2_dec_ms - dec_mean)/t2_dec_ms)*100:+.1f}%` | `{((t1_dec_ms - dec_mean)/t1_dec_ms)*100:+.1f}%` |\n")
     lines.append(f"| **Cadência Média entre Imagens** | `{t1_cadence_ms:.1f} ms` | `{t2_cadence_ms:.1f} ms` | **`{incr_mean:.1f} ms`** | `{((t2_cadence_ms - incr_mean)/t2_cadence_ms)*100:+.1f}%` | `{((t1_cadence_ms - incr_mean)/t1_cadence_ms)*100:+.1f}%` |\n")
-    lines.append(f"| **Tempo Total do Lote (550 imagens)** | `{t1_batch_s:.2f} s` (`{t1_batch_s/60:.1f} min`) | `{t2_batch_s:.2f} s` (`{t2_batch_s/60:.1f} min`) | **`{total_batch_seconds:.2f} s` (`{total_batch_minutes:.2f} min`)** | **`{speedup_batch_vs_t2:+.1f}%`** | **`{speedup_batch_vs_t1:+.1f}%`** |\n")
+    if total_samples == 550:
+        batch_sp_t2 = f"**`{speedup_batch_vs_t2:+.1f}%`**"
+        batch_sp_t1 = f"**`{speedup_batch_vs_t1:+.1f}%`**"
+    else:
+        batch_sp_t2 = "N/A (lotes de tamanhos distintos)"
+        batch_sp_t1 = "N/A (lotes de tamanhos distintos)"
+    lines.append(f"| **Tempo Total do Lote (T1/T2: 550; Atual: {total_samples})** | `{t1_batch_s:.2f} s` (`{t1_batch_s/60:.1f} min`) | `{t2_batch_s:.2f} s` (`{t2_batch_s/60:.1f} min`) | **`{total_batch_seconds:.2f} s` (`{total_batch_minutes:.2f} min`)** | {batch_sp_t2} | {batch_sp_t1} |\n")
     lines.append(f"| **Vazão Média (Throughput)** | `{t1_throughput:.2f} img/s` | `{t2_throughput:.2f} img/s` | **`{throughput:.2f} img/s`** | **`{throughput_mult_vs_t2:.2f}x`** | **`{throughput_mult_vs_t1:.2f}x`** |\n")
-    lines.append(f"| **Acurácia Global no ESP32** | `{t1_acc:.2f}%` ({int(t1_acc*5.5)}/{total_samples}) | `{t2_acc:.2f}%` ({int(t2_acc*5.5)}/{total_samples}) | **`{global_accuracy:.2f}%` (`{total_correct}/{total_samples}`)** | **`{global_accuracy - t2_acc:+.2f}%`** | **`{global_accuracy - t1_acc:+.2f}%`** |\n")
+    lines.append(f"| **Acurácia Global no ESP32** | `{t1_acc:.2f}%` (454/550) | `{t2_acc:.2f}%` (454/550) | **`{global_accuracy:.2f}%` (`{total_correct}/{total_samples}`)** | **`{global_accuracy - t2_acc:+.2f}%`** | **`{global_accuracy - t1_acc:+.2f}%`** |\n")
     lines.append(f"| **Confiança Média das Predições** | `81.4%` | `81.5%` | **`{statistics.mean([r['score'] for r in results])*100:.2f}%`** | - | - |\n\n")
+    if use_clean:
+        lines.append(f"> **Nota Metodológica:** Os Testes 1 e 2 foram executados com o modelo `v07` sobre `550 imagens brutas`, enquanto este ensaio utilizou amostras `limpas ({model_version})` sem colisão MD5 (`--clean`).\n\n")
 
     lines.append("---\n\n")
     lines.append("## 2. Desempenho Detalhado por Classe\n\n")
@@ -380,10 +389,11 @@ def main():
     parser.add_argument("--csv", default=DEFAULT_CSV_PATH, help="Caminho do arquivo CSV de saida")
     parser.add_argument("--report", default=DEFAULT_REPORT_PATH, help="Caminho do relatorio Markdown de saida")
     parser.add_argument("--clean", action="store_true", help="Utilizar dataset limpo sem colisao MD5 (550 amostras)")
+    parser.add_argument("--model-version", default="v08", help="Versao do modelo avaliado para rastreabilidade no relatorio (default: v08)")
     args = parser.parse_args()
 
     ws_url = f"ws://{args.ip}/ws" if not args.ip.startswith("ws://") else args.ip
-    asyncio.run(run_benchmark(ws_url, args.samples, args.csv, args.report, use_clean=args.clean))
+    asyncio.run(run_benchmark(ws_url, args.samples, args.csv, args.report, use_clean=args.clean, model_version=args.model_version))
 
 if __name__ == "__main__":
     main()

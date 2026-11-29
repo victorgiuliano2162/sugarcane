@@ -40,11 +40,11 @@ static uint32_t s_last_inference_ms = 283;
 
 // ============================================================================
 // [IMPLEMENTAÇÃO: BUFFERS DEDICADOS EM SRAM INTERNA PARA O ESP-NN (v08)]
-// Em vez de deixar o esp-nn usar a tensor_arena na PSRAM externa (40 MHz) para
+// Em vez de deixar o esp-nn usar a tensor_arena na PSRAM externa (40/80 MHz) para
 // operações críticas de im2col, padding e transposição SIMD 1x1/3x3, alocamos:
 //   1) s_sram_scratch_buf (48 KB, alinhado em 16 bytes na SRAM Interna DMA):
 //      Cobre 100% dos workspaces de Conv2D (máx ~24,5 KB) e DepthwiseConv2D
-//      (máx ~43 KB) do MobileNetV3 v08 via preferred_scratch_buffer.
+//      (máx ~43 KB) do MobileNetV2 α=0.35 v08 via preferred_scratch_buffer.
 //   2) Scratch do worker Dual-Core (25 KB na SRAM Interna):
 //      Pré-alocado no boot via esp_nn_dual_core_scratch() para evitar
 //      realocações dinâmicas ou fragmentação durante a inferência.

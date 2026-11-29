@@ -9,7 +9,7 @@ Avaliação em Hardware Real (ESP32-S3 @ 240 MHz + Octal PSRAM @ 80 MHz) de TODA
 
 Características de Engenharia:
 - Cada subpasta é tratada estritamente como uma classe individual.
-- Streaming Pipelined com janela deslizante de 2 requisições em trânsito (aproveitando o pipeline Dual-Core do ESP32-S3).
+- Envio Sequencial (Stop-and-Wait) sobre WebSocket Persistente.
 - Resiliência com reconexão automática e retentativas em caso de jitter de Wi-Fi.
 - Modo Resume: lê o CSV de saída e continua exatamente do ponto em que parou, garantindo que nenhum frame seja reprocessado.
 - Relatório Markdown estruturado com matriz de confusão 11x11 para o dataset primário e matriz 5x11 para o archive.
@@ -199,7 +199,7 @@ async def run_full_benchmark(ws_url, csv_path, report_path, resume=True):
     prev_time = batch_start_time
     processed_in_this_session = 0
 
-    # 4. Loop de envio com Sliding Window de 2 requisições em trânsito (Pipelined)
+    # 4. Loop de envio Sequencial (Stop-and-Wait) sobre WebSocket Persistente
     for idx, item in enumerate(remaining_samples, len(processed_keys) + 1):
         with open(item["full_path"], "rb") as fp:
             img_bytes = fp.read()
@@ -209,9 +209,15 @@ async def run_full_benchmark(ws_url, csv_path, report_path, resume=True):
             try:
                 t_sent = time.time()
                 await ws.send(img_bytes)
-                raw_resp = await asyncio.wait_for(ws.recv(), timeout=20)
+                while True:
+                    raw_resp = await asyncio.wait_for(ws.recv(), timeout=20)
+                    cand = json.loads(raw_resp)
+                    if cand.get("type") in ("telemetry", "diagnosis"):
+                        continue
+                    if cand.get("status") in ("sucesso", "erro") or "resultados" in cand:
+                        resp = cand
+                        break
                 t_recv = time.time()
-                resp = json.loads(raw_resp)
                 break
             except Exception as e:
                 print(f" [Aviso] Falha de comunicação na amostra {idx}/{total_samples} ({item['folder_class']}/{item['file_name']}) [Tentativa {attempt}/5]: {e}")
@@ -351,7 +357,7 @@ def generate_consolidated_report(results, total_batch_seconds, total_batch_minut
     lines.append(f"**Data da Avaliação:** {time.strftime('%d/%m/%Y %H:%M:%S')}  \n")
     lines.append(f"**Dispositivo Físico:** ESP32-S3 DevKitM-1 (Dual-Core Xtensa LX7 @ 240 MHz, 512 KB SRAM, 8 MB Octal PSRAM @ 80 MHz DDR)  \n")
     lines.append(f"**Firmware:** Sugarcane Classifier v5.0 (Fork-Join esp-nn + BoxAvg RGB8888 24-bit + PSRAM 80 MHz DDR + -O2)  \n")
-    lines.append(f"**Modelo Neural:** `data/model_mbnet_int8.tflite` (MobileNetV3Small Int8 v08, 160x160x3, 11 classes)  \n")
+    lines.append(f"**Modelo Neural:** `data/model_mbnet_int8.tflite` (MobileNetV2 α=0.35 Int8 v08, 160x160x3, 11 classes)  \n")
     lines.append(f"**Planilha de Dados Brutos:** [`{os.path.basename(csv_path)}`](file://{os.path.abspath(csv_path)})  \n\n")
 
     lines.append("---\n\n## 1. Resumo Executivo Geral\n\n")
