@@ -74,17 +74,25 @@ const activeFilter = ref(null)
 const mapType = ref('osm') // 'osm' (vetorial padrão) ou 'satellite'
 
 const classColors = {
-  'smut': '#dc2626',            // Carvão (Vermelho intenso)
-  'BrownRust': '#ea580c',        // Ferrugem Marrom (Laranja ferro)
-  'Pokkah Boeng': '#3b82f6',     // Complexo Fusarium (Azul)
-  'Sett Rot': '#7c3aed',         // Podridão de Toletes (Roxo escuro)
-  'Yellow Leaf': '#eab308',      // Amarelinho (Amarelo)
-  'Banded Chlorosis': '#d97706', // Clorose em Faixas (Âmbar)
-  'Brown Spot': '#9333ea',       // Mancha Parda (Violeta)
-  'Grassy shoot': '#06b6d4',     // Touceira (Ciano)
-  'Dried Leaves': '#78716c',     // Folha Seca (Cinza quente)
-  'Viral Disease': '#ec4899',    // Virose (Rosa)
-  'Healthy Leaves': '#10b981'    // Sadia (Verde esmeralda)
+  // Taxonomia v11 (6 classes)
+  'BacterialBlights': '#f97316', // Crestamento Bacteriano (Laranja vivo)
+  'RedRot': '#dc2626',           // Podridão-Vermelha (Vermelho intenso)
+  'Rust': '#d97706',             // Ferrugem (Âmbar ferrugem)
+  'Mosaic': '#ec4899',           // Mosaico (Rosa)
+  'Yellow': '#eab308',           // Amarelinho (Amarelo)
+  'Healthy': '#10b981',          // Sadia (Verde esmeralda)
+  // Compatibilidade histórica (v07-v10)
+  'smut': '#dc2626',
+  'BrownRust': '#ea580c',
+  'Pokkah Boeng': '#3b82f6',
+  'Sett Rot': '#7c3aed',
+  'Yellow Leaf': '#eab308',
+  'Banded Chlorosis': '#d97706',
+  'Brown Spot': '#9333ea',
+  'Grassy shoot': '#06b6d4',
+  'Dried Leaves': '#78716c',
+  'Viral Disease': '#ec4899',
+  'Healthy Leaves': '#10b981'
 }
 
 function countByClass(cls) {
@@ -219,7 +227,7 @@ function renderPoints() {
     if (!p.lat || !p.lon) return
 
     const color = classColors[p.class_name] || '#10b981'
-    const isAnomaly = p.class_name !== 'Healthy Leaves'
+    const isAnomaly = !['Healthy', 'Healthy Leaves'].includes(p.class_name)
 
     // Adiciona ao Heatmap
     if (isAnomaly) {

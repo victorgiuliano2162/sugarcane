@@ -96,7 +96,7 @@ async function loadHistoryFromESP32() {
           alt_m: parseFloat(cols[4]) || 24.5,
           class_name: cols[5],
           confidence: parseFloat(cols[6]) || 0.85,
-          anomaly_alert: cols[5] !== 'Healthy Leaves',
+          anomaly_alert: !['Healthy', 'Healthy Leaves'].includes(cols[5]),
           timing: {
             decode_ms: decMs,
             inference_ms: infMs,
@@ -159,13 +159,13 @@ function setupWebSocket() {
         if (data.type === 'telemetry') {
           telemetry.value = { ...telemetry.value, ...data }
         } else if (data.type === 'diagnosis' || data.classe || data.class_name) {
-          const className = data.class_name || data.classe || 'smut'
+          const className = data.class_name || data.classe || 'RedRot'
           const item = {
             id: data.id || (inspections.value.length + 1),
             timestamp: data.timestamp || Math.floor(Date.now() / 1000),
             class_name: className,
             confidence: data.confidence !== undefined ? data.confidence : (data.confianca || 0.85),
-            anomaly_alert: className !== 'Healthy Leaves',
+            anomaly_alert: !['Healthy', 'Healthy Leaves'].includes(className),
             lat: data.lat || telemetry.value.gps?.lat || -8.05389,
             lon: data.lon || telemetry.value.gps?.lon || -34.88105,
             alt_m: data.alt_m || telemetry.value.gps?.alt_m || 24.5,

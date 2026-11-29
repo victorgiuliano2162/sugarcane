@@ -110,6 +110,14 @@ watch(() => props.latestDiagnosis, () => {
 }, { deep: true })
 
 const classTranslations = {
+  // Taxonomia v11 (6 classes)
+  'BacterialBlights': 'Crestamento Bacteriano',
+  'Healthy': 'Folha Sadia',
+  'Mosaic': 'Virose do Mosaico',
+  'RedRot': 'Podridão-Vermelha',
+  'Rust': 'Ferrugem',
+  'Yellow': 'Vírus do Amarelinho',
+  // Compatibilidade histórica (v07-v10)
   'Healthy Leaves': 'Folha Sadia',
   'smut': 'Carvão da Cana',
   'BrownRust': 'Ferrugem Marrom',

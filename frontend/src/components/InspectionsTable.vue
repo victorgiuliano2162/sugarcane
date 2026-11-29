@@ -133,6 +133,14 @@ const exportCsvUrl = computed(() => {
 })
 
 const classColors = {
+  // Taxonomia v11 (6 classes)
+  'BacterialBlights': '#f97316',
+  'RedRot': '#dc2626',
+  'Rust': '#d97706',
+  'Mosaic': '#ec4899',
+  'Yellow': '#eab308',
+  'Healthy': '#10b981',
+  // Compatibilidade histórica (v07-v10)
   'smut': '#dc2626',
   'BrownRust': '#ea580c',
   'Pokkah Boeng': '#3b82f6',
