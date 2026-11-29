@@ -1,0 +1,55 @@
+schema_version: "ars-material-passport-v3.24"
+project_id: "sugarcane-esp32s3-tinyml"
+created_at: "2026-11-24"
+paper_metadata:
+  title_pt: "Diagnóstico Fitossanitário em Folhas de Cana-de-Açúcar via TinyML Dual-Core no ESP32-S3, Pré-Processamento Radiométrico sem Aliasing e Co-Simulação HIL com MAVLink"
+  title_en: "Phytosanitary Diagnosis of Sugarcane Leaves via Dual-Core TinyML on ESP32-S3, Alias-Free Radiometric Preprocessing, and MAVLink HIL Co-Simulation"
+  paper_type: "IMRaD"
+  discipline: "Embedded Systems / TinyML / Precision Agriculture"
+  language: "pt-BR"
+  output_language_pair: "pt-br-en"
+  citation_style: "APA 7.0 (biblatex-apa + biber)"
+  target_format: "LaTeX -> PDF (pdflatex + biber)"
+author:
+  name: "Victor Giuliano de Freitas Silva"
+  institution: "Instituto Federal de Educação, Ciência e Tecnologia de Pernambuco (IFPE) — Campus Paulista"
+  program: "Tecnologia em Análise e Desenvolvimento de Sistemas (TADS)"
+  email: "victor.giuliano@ufpe.br"
+experiment_intake_declaration: "external_experiments_declared"
+experiment_provenance:
+  - id: "exp-01-baseline"
+    description: "Benchmark Single-Core Sequencial (v07, Modo 0, 550 amostras brutas)"
+    source_csv: "docs/05_testes_de_desempenho/dados/01_baseline_single_core_v07_550.csv"
+    n_samples: 550
+  - id: "exp-02-dualcore"
+    description: "Benchmark Pipeline Dual-Core PSRAM 40 MHz (v07, 550 amostras brutas)"
+    source_csv: "docs/05_testes_de_desempenho/dados/02_pipeline_dual_core_v07_550.csv"
+    n_samples: 550
+  - id: "exp-03-jpegdraw"
+    description: "Avaliação comparativa dos 8 modos JPEGDraw sobre v08 (550 amostras limpas MD5)"
+    source_csv: "docs/03_processamento_de_imagem/dados/03_jpegdraw_8modos_v08_550limpas.csv"
+    n_samples: 4400
+  - id: "exp-04-sram-forkjoin"
+    description: "Benchmark SRAM interna (48KB + 25KB) + Fork-Join esp-nn + IDCT 240 MHz"
+    source_csv: "docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv"
+    n_samples: 550
+  - id: "exp-05-psram80-v08"
+    description: "Benchmark Salto de Silício (v08, Modo 7, PSRAM 80 MHz DDR, BoxAcc 8B, -O2, 550 limpas)"
+    source_csv: "docs/05_testes_de_desempenho/dados/04_psram80mhz_v08_limpo_550.csv"
+    n_samples: 550
+  - id: "exp-06-stress-9269"
+    description: "Stress Test Exaustivo (6.748 primário + 2.521 Archive / Domain Shift)"
+    source_csv: "docs/05_testes_de_desempenho/dados/05_dataset_completo_9269.csv"
+    n_samples: 9269
+  - id: "exp-07-fase2-telemetria"
+    description: "Homologação Fase 2 com SPA Vue 3 Gzip e Telemetria 1 Hz (132 amostras)"
+    source_csv: "docs/05_testes_de_desempenho/dados/06_homologacao_fase2_telemetria_132.csv"
+    n_samples: 132
+  - id: "exp-08-hil-mavlink"
+    description: "Co-Simulação HIL MAVLink (55 waypoints, Pause-and-Classify, mapas SIG)"
+    source_csv: "docs/06_simulacao_hil_e_sig/mapas_e_dados/missao_hil_georreferenciada.csv"
+    n_samples: 55
+pipeline_state:
+  current_stage: "Phase 0-1 / Gate 1"
+  integrity_gate_1: "PASSED_WITH_REMEDIATION"
+  output_root: "tcc/academic_paper_ars/"

@@ -1,0 +1,14 @@
+# Execução Completa da Suíte `academic-research-skills` — Projeto Sugarcane
+
+Este diretório contém todos os artefatos produzidos pela execução ponta a ponta das fases e portões de integridade da suíte **`Imbad0202/academic-research-skills`** (instalada em `.agents/skills/`).
+
+| Etapa / Fase | Artefato Gerado | Descrição |
+| :--- | :--- | :--- |
+| **Phase 0 (Intake)** | [`00_intake_and_passport/material_passport.yaml`](00_intake_and_passport/material_passport.yaml)<br>[`00_intake_and_passport/phase0_intake_card.md`](00_intake_and_passport/phase0_intake_card.md) | Configuração IMRaD, `pt-br-en`, APA 7.0 e proveniência dos 8 experimentos em CSV. |
+| **Phase 1 (Literature)** | [`01_literature_strategy/literature_strategy_and_annotated_bib.md`](01_literature_strategy/literature_strategy_and_annotated_bib.md) | *RQ Brief* (RQ1–RQ4), estratégia de busca em 5 eixos e bibliografia anotada. |
+| **Integrity Gate 1** | [`02_integrity_gate_1/integrity_gate_1_audit.md`](02_integrity_gate_1/integrity_gate_1_audit.md)<br>[`07_final_publication/references_verified.bib`](07_final_publication/references_verified.bib) | Auditoria forense do `.bib` legado (bloqueio de DOIs placeholder) e geração de 24 referências verificadas. |
+| **Phase 2 & 3 (Structure/Arg)** | [`03_structure_and_argument/phase2_structural_outline.md`](03_structure_and_argument/phase2_structural_outline.md)<br>[`03_structure_and_argument/phase3_argument_blueprint.md`](03_structure_and_argument/phase3_argument_blueprint.md) | Blueprint estrutural IMRaD e matriz Reivindicação → Evidência → Qualificador. |
+| **Phase 4 (Draft & Viz)** | [`scripts/generate_ars_figures.py`](scripts/generate_ars_figures.py)<br>[`04_draft_and_visualizations/phase4_initial_manuscript.md`](04_draft_and_visualizations/phase4_initial_manuscript.md) | Script de geração de figuras vetoriais a partir dos CSVs reais + rascunho inicial. |
+| **Integrity Gate 2 & Phase 5** | [`05_integrity_gate_2_and_compliance/integrity_gate_2_and_citation_audit.md`](05_integrity_gate_2_and_compliance/integrity_gate_2_and_citation_audit.md)<br>[`05_integrity_gate_2_and_compliance/phase5b_bilingual_abstracts.md`](05_integrity_gate_2_and_compliance/phase5b_bilingual_abstracts.md) | Reconciliação numérica 100% com os CSVs + Resumo/Abstract bilíngues. |
+| **Phase 6 (Peer Review & R&R)** | [`06_peer_review_and_revision/phase6_peer_review_report.md`](06_peer_review_and_revision/phase6_peer_review_report.md)<br>[`06_peer_review_and_revision/phase6_rr_traceability_matrix.md`](06_peer_review_and_revision/phase6_rr_traceability_matrix.md) | Parecer independente (*Methodology* + *Devil's Advocate*) e matriz R&R. |
+| **Phase 7 (LaTeX & PDF Final)** | [`07_final_publication/manuscript_ars.tex`](07_final_publication/manuscript_ars.tex)<br>[`artigo_sugarcane_ars.pdf`](artigo_sugarcane_ars.pdf) | Código-fonte LaTeX endurecido e **PDF final compilado**. |

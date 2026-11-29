@@ -88,18 +88,15 @@ x_{\text{norm}} = \frac{x_{\text{uint8}}}{127,5} - 1,0
 \end{equation}
 Com isso, o modelo TFLite exportado opera com entrada nativa puramente inteira \texttt{int8\_t} com parâmetros $S = \frac{1}{127,5} \approx 0,007843138$ e $Z = 0$, casando perfeitamente com a subtração direta \texttt{pixel\_u8 - 128} implementada em C++ no microcontrolador.
 
-\subsection{Cabeça de Classificação com Dual-Pooling}
+\subsection{Cabeça de Classificação Enxuta (\texttt{GlobalAveragePooling2D})}
 
-Em patologias foliares de cana-de-açúcar, algumas doenças caracterizam-se por manchas necróticas puntiformes e concentradas (\textit{Brown Spot}), enquanto outras provocam clorose ampla e homogênea (\textit{Banded Chlorosis}). O uso isolado de \texttt{GlobalAveragePooling2D} tende a suavizar e diluir feições pequenas, enquanto o \texttt{GlobalMaxPooling2D} ignora o contexto global da folha.
-
-A cabeça de classificação foi projetada combinando ambas as operações em paralelo (*Dual-Pooling*):
+Em patologias foliares de cana-de-açúcar, a definição da cabeça de classificação precisa equilibrar poder discriminativo e compatibilidade estrita com os operadores acelerados por SIMD no microcontrolador. Embora uma topologia *Dual-Pooling* tenha sido avaliada, o modelo final \texttt{v08} manteve a cabeça enxuta sobre o mapa espacial $5 \times 5 \times 1280$:
 \begin{lstlisting}[language=Python]
-avg_pool = layers.GlobalAveragePooling2D(name="avg_pool")(x)
-max_pool = layers.GlobalMaxPooling2D(name="max_pool")(x)
-concat = layers.Concatenate(name="dual_pool")([avg_pool, max_pool])
-dropout = layers.Dropout(0.30, name="top_dropout")(concat)
+x = layers.GlobalAveragePooling2D(name="avg_pool")(x)
+dropout = layers.Dropout(0.30, name="top_dropout")(x)
 outputs = layers.Dense(11, activation="softmax", name="predictions")(dropout)
 \end{lstlisting}
+Com isso, o grafo exportado utiliza exclusivamente os 6 operadores nativos do \texttt{MicroMutableOpResolver<6>} em C++ (\texttt{ADD}, \texttt{CONV\_2D}, \texttt{DEPTHWISE\_CONV\_2D}, \texttt{FULLY\_CONNECTED}, \texttt{MEAN} e \texttt{SOFTMAX}).
 
 \subsection{Função de Perda Focal e Treinamento em Três Fases}
 
@@ -139,13 +136,13 @@ Para solucionar simultaneamente o viés DC de escurecimento (-2,90 LSB) comprova
     \begin{equation}
     dst\_x = \frac{src\_x \cdot 160}{W_{orig}}, \quad dst\_y = \frac{src\_y \cdot 160}{H_{orig}}
     \end{equation}
-    Em uma imagem de $768 \times 1024$, isso representaria $786.432 \times 2 = 1.572.864$ operações de divisão por quadro. A função \texttt{build\_src\_to\_dst\_lut()} pré-computa dois vetores estáticos em SRAM interna (\texttt{s\_src\_to\_dst\_x[1024]} e \texttt{s\_src\_to\_dst\_y[1024]}), reduzindo o custo de mapeamento de $1,57$ milhão de divisões para apenas \textbf{1.792 divisões de inicialização por foto}, transformando o loop interno em acessos de vetor de 1 ciclo de clock;
-    \item \textbf{Acumulador Espacial Alinhado e Média Aritmética:} Alocou-se na Octal PSRAM uma matriz contígua alinhada em 16 bytes de estruturas \texttt{BoxAccumulator} com $160 \times 160 = 25.600$ células:
+    Em uma imagem de $768 \times 1024$, isso representaria $786.432 \times 2 = 1.572.864$ operações de divisão por quadro. A função \texttt{build\_src\_to\_dst\_lut()} pré-computa dois vetores estáticos em SRAM interna (\texttt{s\_src\_to\_dst\_x[4096]} e \texttt{s\_src\_to\_dst\_y[4096]}), reduzindo o custo de mapeamento para apenas as dimensões efetivas da imagem de entrada e transformando o loop interno em acessos de vetor de 1 ciclo de clock, além de aplicar redução adaptativa de escala no domínio IDCT (\texttt{JPEG\_SCALE\_QUARTER} $1/4$ quando $(W_{\text{orig}} \gg 2) \ge 160$ e $(H_{\text{orig}} \gg 2) \ge 160$, ou \texttt{JPEG\_SCALE\_HALF} $1/2$ caso contrário);
+    \item \textbf{Acumulador Espacial Compacto e Média Aritmética:} Alocou-se na Octal PSRAM uma matriz contígua de estruturas \texttt{BoxAccumulator} de 8 bytes ($200\text{ KB}$ no total) com $160 \times 160 = 25.600$ células:
     \begin{lstlisting}[language=C++]
-    struct alignas(16) BoxAccumulator {
-        uint32_t sum_r;
-        uint32_t sum_g;
-        uint32_t sum_b;
+    struct alignas(8) BoxAccumulator {
+        uint16_t sum_r;
+        uint16_t sum_g;
+        uint16_t sum_b;
         uint16_t count;
     };
     \end{lstlisting}
@@ -214,7 +211,7 @@ O plano de voo agrícola é estruturado em uma grade regular de pontos amostrais
     \item O drone navega de forma autônoma entre os waypoints pré-programados;
     \item A cada posição de amostragem alcançada, o microcontrolador ESP32-S3 emite o comando MAVLink \texttt{MAV\_CMD\_DO\_PAUSE\_CONTINUE} (ou comuta para modo \texttt{LOITER} / \texttt{HOLD}), forçando a aeronave a pairar estaticamente;
     \item Após estabilização aerodinâmica (~500 ms), o sensor de imagem adquire o quadro foliar em alta resolução ($768 \times 1024$);
-    \item O pipeline Dual-Core processa a imagem (decodificação Modo 7 + inferência INT8) em aproximadamente 1,04 segundo;
+    \item O pipeline otimizado processa a imagem no chip (decodificação Modo 7 + inferência INT8) em aproximadamente $378\text{ ms}$ ($94,2\text{ ms}$ de decodificação + $283,3\text{ ms}$ de inferência na missão HIL);
     \item O resultado (classe diagnosticada, escore de confiança e vetor de probabilidades) é associado aos dados de telemetria recebidos via mensagem \texttt{GLOBAL\_POSITION\_INT} (Latitude, Longitude, Altitude e Timestamp) e gravado em formato CSV no sistema de arquivos local;
     \item O ESP32-S3 envia o comando MAVLink liberando o piloto automático para prosseguir ao próximo waypoint da grade.
 \end{enumerate}
@@ -224,7 +221,7 @@ O plano de voo agrícola é estruturado em uma grade regular de pontos amostrais
 Para validar a integridade da comunicação MAVLink e a capacidade de tomada de decisão do payload sem a necessidade de voos físicos prematuros de alto risco, montou-se uma bancada de \textbf{Co-Simulação Hardware-in-the-Loop (HIL)}:
 \begin{itemize}
     \item \textbf{Estação de Simulação (PC Host):} Executa o ambiente \textbf{ArduPilot SITL} (\textit{Software In The Loop}) simulando a dinâmica de voo tridimensional de um quadricóptero em um talhão georreferenciado real de cana-de-açúcar no estado de São Paulo;
-    \item \textbf{Módulo Físico Embarcado:} A placa física ESP32-S3 conecta-se ao computador via enlace serial UART operando a 115.200 baud para tráfego bidirecional de mensagens MAVLink;
+    \item \textbf{Módulo Físico Embarcado:} A placa física ESP32-S3 comunica-se com o orquestrador em rede local Wi-Fi exclusivamente via WebSocket binário/JSON (\texttt{ws://192.168.1.19/ws}), enquanto o protocolo MAVLink trafega via UDP (porta \texttt{14550}) no host da bancada HIL;
     \item \textbf{Injeção de Imagens por WebSocket:} Um script de orquestração em Python atua como ponte no host, lendo as coordenadas do drone simulado no SITL, recuperando a foto real correspondente do dataset e transmitindo o JPEG binário para o servidor WebSocket da ESP32-S3;
     \item \textbf{Fechamento de Malha:} A placa física processa o JPEG em seu hardware real, registra a telemetria e transmite os comandos de hovering e liberação via MAVLink de volta para o simulador.
 \end{itemize}

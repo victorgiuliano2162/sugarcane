@@ -1,0 +1,295 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english,main=brazil]{babel}
+\usepackage{csquotes}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{threeparttable}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage[backend=biber,style=apa]{biblatex}
+\usepackage[hidelinks,colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black,pdftitle={Diagnóstico Fitossanitário em Folhas de Cana-de-Açúcar via TinyML Dual-Core no ESP32-S3},pdfauthor={Victor Giuliano de Freitas Silva}]{hyperref}
+
+\emergencystretch=2em
+\DeclareLanguageMapping{brazil}{brazil-apa}
+\addbibresource{references_verified.bib}
+\graphicspath{{figures/}}
+
+\title{\textbf{Diagnóstico Fitossanitário em Folhas de Cana-de-Açúcar via TinyML Dual-Core no ESP32-S3, Pré-Processamento Radiométrico sem Aliasing e Co-Simulação HIL com MAVLink}}
+
+\author{
+  Victor Giuliano de Freitas Silva\\
+  \small Instituto Federal de Educação, Ciência e Tecnologia de Pernambuco (IFPE) --- Campus Paulista\\
+  \small Curso de Tecnologia em Análise e Desenvolvimento de Sistemas (TADS)\\
+  \small \texttt{victor.giuliano@ufpe.br}
+}
+
+\date{Novembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent A identificação precoce de patologias foliares na cultura da cana-de-açúcar (\textit{Saccharum officinarum} L.) é crítica para mitigar perdas produtivas, mas soluções baseadas em nuvem falham em áreas rurais sem conectividade e aceleradores embarcados convencionais elevam custo e consumo em Veículos Aéreos Não Tripulados (VANTs). Este artigo apresenta o projeto, o saneamento forense de dados e a validação experimental de um sistema autônomo de visão computacional em borda (\textit{TinyML}) no microcontrolador ESP32-S3 para classificação em tempo real de 11 classes fitossanitárias. Propõe-se o algoritmo \textit{on-chip} \textbf{Modo 7} (\texttt{RGB8888 + Box-Averaging + LUT espacial + IDCT}), que elimina o viés radiométrico de $-2{,}90\text{ LSB}$ do formato RGB565 e atinge paridade matemática exata ($\text{PSNR} = \infty$) com o redimensionamento por área do treinamento. No plano de hardware, uma arquitetura FreeRTOS em dois níveis (macro-pipeline dual-core e paralelismo \textit{Fork-Join} \texttt{esp-nn} com \textit{scratch buffers} em SRAM interna e Octal PSRAM a $80\text{ MHz}$ DDR) reduziu a decodificação para $102{,}7\text{ ms}$ ($-90{,}1\%$) e a inferência INT8 para $283{,}4\text{ ms}$ ($-63{,}5\%$), mantendo $284{,}4\text{ ms}$ mesmo sob interface web Vue.js~3 e telemetria a $1\text{ Hz}$. Uma auditoria por hash MD5 removeu 747 duplicatas e 614 colisões cruzadas, elevando a acurácia em silício do Carvão (\textit{smut}) de $4{,}0\%$ para $84{,}0\%$ ($89{,}82\%$ global e $\text{Macro-F1} = 89{,}56\%$ no lote limpo). Em avaliação contínua de 9.269 imagens, quantificou-se severo \textit{Domain Shift} ($3{,}13\%$ na base externa), enquanto a co-simulação HIL MAVLink de 55 waypoints validou o pipeline de telemetria \textit{Pause-and-Classify} em $1.130{,}1\text{ ms}$ por ponto.
+
+\vspace{0.4em}
+\noindent\textbf{Palavras-chave:} TinyML; ESP32-S3; cana-de-açúcar; visão computacional embarcada; anti-aliasing; MAVLink; agricultura de precisão.
+\end{abstract}
+
+\begin{otherlanguage}{english}
+\begin{abstract}
+\noindent Early identification of foliar diseases in sugarcane (\textit{Saccharum officinarum} L.) is critical to mitigate yield losses, yet cloud-dependent architectures fail in rural areas lacking connectivity and conventional onboard accelerators increase cost and power draw on Unmanned Aerial Vehicles (UAVs). This paper presents the design, forensic data curation, and experimental validation of an autonomous edge computer vision system (\textit{TinyML}) on the ESP32-S3 microcontroller for real-time classification of 11 phytosanitary classes. We propose the on-chip \textbf{Mode 7} preprocessing pipeline (\texttt{RGB8888 + Box-Averaging + Spatial LUT + IDCT}), which eliminates the $-2.90\text{ LSB}$ radiometric bias of legacy RGB565 downsampling and achieves exact mathematical parity ($\text{PSNR} = \infty$) with training-time area interpolation. At the hardware level, a two-tier FreeRTOS architecture combining dual-core pipelining, \texttt{esp-nn} Fork-Join SIMD parallelism with internal SRAM scratch buffers, and $80\text{ MHz}$ DDR Octal PSRAM reduced JPEG decoding latency to $102.7\text{ ms}$ ($-90.1\%$) and INT8 inference to $283.4\text{ ms}$ ($-63.5\%$), sustaining $284.4\text{ ms}$ under concurrent Vue.js~3 web serving and $1\text{ Hz}$ telemetry. An MD5 cryptographic audit purged 747 internal duplicates and 614 cross-class collisions, raising physical on-chip \textit{smut} sensitivity from $4.0\%$ to $84.0\%$ ($89.82\%$ overall accuracy and $89.56\%$ Macro-F1 on the clean benchmark). Continuous stress testing across 9,269 images quantified severe cross-sensor domain shift ($3.13\%$ mapped accuracy on an external dataset), while a 55-waypoint MAVLink HIL co-simulation validated the \textit{Pause-and-Classify} telemetry pipeline with a $1,130.1\text{ ms}$ mean cycle time.
+
+\vspace{0.4em}
+\noindent\textbf{Keywords:} TinyML; ESP32-S3; sugarcane; embedded computer vision; anti-aliasing; MAVLink; precision agriculture.
+\end{abstract}
+\end{otherlanguage}
+
+\section{Introdução}
+
+A cultura da cana-de-açúcar (\textit{Saccharum officinarum} L.) desempenha papel histórico, econômico e territorial central no Nordeste brasileiro e em Pernambuco, desde a implantação dos engenhos coloniais até a atual cadeia sucroenergética de açúcar, etanol e bioeletricidade \parencite{freyre2004,mello2007,conab2024cana}. Na safra 2024/25, o acompanhamento oficial da Companhia Nacional de Abastecimento destaca a necessidade contínua de ganhos de eficiência agronômica frente a pressões climáticas e fitossanitárias \parencite{conab2024cana}. Entre os principais fatores de perda produtiva em campo figuram patologias foliares de rápida disseminação, como o Carvão da Cana (\textit{Sporisorium scitamineum}), a Ferrugem Marrom (\textit{Puccinia melanocephala}), a Mancha Parda, a Clorose Zonada (\textit{Banded Chlorosis}), o complexo \textit{Pokkah Boeng} e viroses foliares.
+
+A inspeção visual tradicional por caminhamento técnico é laboriosa, subjetiva e limitada pelo porte denso do dossel canavieiro, motivando o emprego de Veículos Aéreos Não Tripulados (VANTs) integrados a sistemas de visão computacional na Agricultura 4.0 \parencite{kagermann2013,barbedo2019review,radoglou2020compilation}. Entretanto, arquiteturas dependentes de computação em nuvem esbarram na intermitência ou ausência de conectividade rural \parencite{satyanarayanan2009,shi2016}, enquanto computadores de bordo baseados em GPUs embarcadas elevam o custo financeiro, o peso de carga útil e o consumo energético. A computação de borda extrema baseada em \textit{TinyML} sobre microcontroladores de baixo custo surge como alternativa autônoma \parencite{warden2019,moons2020}, mas sua implantação aérea no SoC dual-core \textbf{ESP32-S3} enfrenta quatro desafios científicos e de engenharia:
+
+\begin{enumerate}
+    \item \textbf{Distorção radiométrica e \textit{aliasing} espacial (RQ1):} Decodificadores JPEG embarcados operam tipicamente em RGB565 (16 bits) com subamostragem pontual (\textit{Last-Pixel-Wins}), violando o Teorema da Amostragem de Nyquist-Shannon \parencite{nyquist1928certain,shannon1949communication,gonzalez2018digital} e introduzindo viés DC sistemático de $-2{,}90\text{ LSB}$.
+    \item \textbf{Contaminação silenciosa de bases públicas (RQ2):} Duplicatas binárias internas e colisões cruzadas de rótulos entre classes em conjuntos de dados públicos degradam o gradiente de treinamento e colapsam a sensibilidade de patologias críticas como o Carvão (\textit{smut}).
+    \item \textbf{Contenção de barramento de memória e concorrência (RQ3):} A execução simultânea de decodificação de imagem, inferência neural INT8, servidor HTTP/WebSocket e telemetria a $1\text{ Hz}$ sobre a memória externa Octal PSRAM gera contenção severa caso os \textit{buffers} críticos não sejam isolados na SRAM interna.
+    \item \textbf{Generalização entre sensores e fechamento de malha com VANT (RQ4):} Sensores ópticos heterogêneos induzem deslocamento de domínio (\textit{Domain Shift}), e a integração com controladores de voo exige coordenação determinística de telemetria via MAVLink.
+\end{enumerate}
+
+Este artigo apresenta o projeto, a auditoria forense de dados, a otimização de baixo nível em firmware nativo (ESP-IDF/FreeRTOS) e a validação experimental em silício físico e co-simulação \textit{Hardware-in-the-Loop} (HIL) MAVLink de um sistema completo para classificação em tempo real de 11 classes fitossanitárias da cana-de-açúcar. Ressalta-se que a bancada HIL valida o pipeline computacional e de telemetria embarcada mediante injeção de imagens via WebSocket, sem acoplamento de sensor óptico físico em voo. As contribuições principais compreendem: (i) auditoria criptográfica por hash MD5 de 6.748 imagens e treinamento do modelo \texttt{v08} quantizado em INT8 com \textit{Focal Loss} e interpolação por área; (ii) formulação do algoritmo \textit{on-chip} \textbf{Modo 7} (\texttt{RGB8888 + Box-Averaging + LUT espacial + IDCT}), atingindo paridade matemática exata ($\text{PSNR} = \infty$) com \texttt{tf.image.resize(method='area')}; (iii) arquitetura concorrente em dois níveis no FreeRTOS combinada a \textit{scratch buffers} em SRAM interna ($48\text{ KB} + 25\text{ KB}$), Octal PSRAM a $80\text{ MHz}$ DDR e SPA Vue.js~3 \textit{offline} comprimida em Gzip ($89{,}1\text{ KB}$); (iv) avaliação exaustiva em silício sobre \textbf{9.269 imagens}, quantificando o \textit{Domain Shift} frente à base secundária de \textcite{sugarcaneDataset}; e (v) validação HIL MAVLink da estratégia \textit{Pause-and-Classify} em 55 waypoints com geração automática de camadas GeoJSON e mapas KDE para Sistemas de Informação Geográfica (SIG).
+
+\section{Fundamentação Teórica}
+
+\subsection{Computação em Borda e Protocolo MAVLink em VANTs Agrícolas}
+
+A computação em borda (\textit{edge computing}) desloca o processamento analítico para próximo do sensor óptico, assegurando latência determinística, independência de enlaces externos, redução de largura de banda e soberania dos dados \parencite{satyanarayanan2009,shi2016}. Em aplicações agrícolas com VANTs \parencite{barbedo2019review,radoglou2020compilation}, a coordenação entre a carga útil computacional e o controlador de voo é padronizada pelo protocolo binário \textbf{MAVLink} (\textit{Micro Air Vehicle Link}), que provê mensagens compactas verificadas por CRC-16 para telemetria geodésica (\texttt{GLOBAL\_POSITION\_INT}), atitude (\texttt{ATTITUDE}), estado (\texttt{HEARTBEAT}) e comandos de navegação (\texttt{COMMAND\_LONG}) \parencite{koubaa2019mavlink}.
+
+\subsection{Arquitetura MobileNetV2, Quantização INT8 e Mínimos Planos}
+
+Redes Neurais Convolucionais (CNNs) combinadas ao aprendizado por transferência constituem a base da classificação visual automatizada \parencite{krizhevsky2012,yosinski2014,goodfellow2016}. Para microcontroladores com restrição estrita de memória, a família MobileNet fatora convoluções padrão em convoluções separáveis em profundidade (\textit{Depthwise} $3\times 3$ e \textit{Pointwise} $1\times 1$) \parencite{howard2017}. A \textbf{MobileNetV2} introduz blocos residuais invertidos e gargalos lineares (\textit{linear bottlenecks}) parametrizáveis pelo multiplicador de largura $\alpha$ \parencite{sandler2018}, evitando operadores sem suporte nativo em kernels SIMD embarcados, diferentemente de blocos \textit{Squeeze-and-Excitation} e \textit{Hard-Swish} da MobileNetV3 \parencite{howard2019searching}.
+
+A quantização inteira completa (INT8) mapeia valores reais $r \in \mathbb{R}$ para inteiros com sinal $q \in [-128, 127]$ pela transformação afim \parencite{jacob2018}:
+\begin{equation}
+q = \mathrm{clip}\left(\left\lfloor \frac{r}{S} \right\rceil + Z,\ -128,\ 127\right),
+\label{eq:quant}
+\end{equation}
+onde $S > 0$ é o fator de escala e $Z \in \mathbb{Z}$ o ponto zero. Durante o \textit{Quantization-Aware Training} (QAT), a simulação de quantização empurra a otimização para mínimos planos (\textit{flat minima}) da paisagem de perda \parencite{hochreiter1997flat}, tornando a rede resiliente à discretização de 8 bits e habilitando multiplicações e acumulações vetoriais SIMD de 128 bits no ESP32-S3 via biblioteca \texttt{esp-nn} \parencite{espressif2023esp32s3,espressif2023espnn,esp32s3}.
+
+\subsection{Teoria da Amostragem Espacial e Anti-Aliasing}
+
+Pelo Teorema da Amostragem de Nyquist-Shannon \parencite{nyquist1928certain,shannon1949communication} e pela teoria clássica de processamento digital de imagens \parencite{gonzalez2018digital}, reduzir a resolução espacial de $W_0 \times H_0$ para $W_1 \times H_1$ (fator $M = W_0/W_1$) sem filtragem passa-baixas prévia provoca \textit{aliasing} de altas frequências espaciais. A subamostragem pontual descarta a maioria dos pixels originais, distorcendo microlesões foliares. O filtro de Média em Caixa (\textit{Box-Averaging}) integra todos os pixels contidos na janela projetada $\Omega(u,v)$:
+\begin{equation}
+T(u,v) = \left\lfloor \frac{1}{|\Omega(u,v)|} \sum_{(x,y)\in\Omega(u,v)} I(x,y) \right\rceil - 128,
+\label{eq:boxavg}
+\end{equation}
+suprimindo componentes acima da frequência de corte $\pi/M$ e garantindo equivalência matemática à interpolação \texttt{area} para tensores de entrada quantizados com $S_{\mathrm{in}} = 1/127{,}5$ e $Z_{\mathrm{in}} = 0$ (faixa $[0,255] \mapsto [-128,127]$).
+
+\section{Materiais e Métodos}
+
+\subsection{Plataforma de Hardware e Arquitetura do Firmware}
+
+O sistema foi implementado na placa \textbf{ESP32-S3-DevKitM-1} (SoC Xtensa Dual-Core LX7 a $240\text{ MHz}$ com extensões vetoriais PIE de 128 bits, $512\text{ KB}$ de SRAM interna, $8\text{ MB}$ de Octal PSRAM DDR a $80\text{ MHz}$ e $16\text{ MB}$ de Flash Quad-SPI) \parencite{esp32s3}. O firmware nativo foi construído em C/C++ sobre \textbf{ESP-IDF v5.x / FreeRTOS} ($1.000\text{ Hz}$) via PlatformIO com otimização \texttt{-O2}. A memória Flash foi particionada em \texttt{factory} ($4\text{ MB}$) para o firmware e \texttt{storage} ($10\text{ MB}$, LittleFS) para armazenar o modelo quantizado (\texttt{model\_mbnet\_int8.tflite}, $624\text{ KB}$ no \texttt{v08}), os ativos da interface web Vue.js~3 comprimidos em Gzip ($89{,}1\text{ KB}$) e o registro persistente \texttt{/storage/inspections.csv}.
+
+Na etapa de endurecimento de produção, o servidor HTTP/WebSocket (\texttt{src/web\_server.cpp}) foi blindado contra condições de corrida por meio de despacho assíncrono com cópia em heap (\texttt{WsWorkItem} via \texttt{httpd\_queue\_work}), mutex dedicado para o histórico CSV (\texttt{s\_csv\_mutex}), sanitização de caminhos contra \textit{path traversal} (\texttt{..} e \texttt{\textbackslash}), autenticação via \texttt{CONFIG\_SUGARCANE\_WS\_AUTH\_TOKEN}, fila de inferência não bloqueante (timeout de $100\text{ ms}$), credenciais Wi-Fi em NVS com fallback para SoftAP (\texttt{Sugarcane-AI-AP}), sincronização SNTP, driver UART2 para GPS NEO-6M (\texttt{src/gps\_neo6m.cpp}) e monitoramento térmico com alerta acima de $75\,^\circ\text{C}$.
+
+\subsection{Auditoria Forense MD5 e Treinamento do Modelo \texttt{v08}}
+
+A base primária compreende \textbf{6.748 imagens} distribuídas em 11 classes fitossanitárias: \textit{Banded Chlorosis}, \textit{Brown Spot}, \textit{BrownRust}, \textit{Dried Leaves}, \textit{Grassy shoot}, \textit{Healthy Leaves}, \textit{Pokkah Boeng}, \textit{Sett Rot}, \textit{Viral Disease}, \textit{Yellow Leaf} e \textit{smut} (Carvão). Ao investigar o colapso da classe \textit{smut} no modelo inicial \texttt{v07} ($4{,}0\%$ de acerto no hardware), calculou-se o hash criptográfico MD5 de 128 bits de todos os 6.748 arquivos. A auditoria revelou \textbf{747 duplicatas internas} (vazamento entre treino e validação) e \textbf{614 arquivos em colisão cruzada} (306 pares binariamente idênticos rotulados em classes distintas), destacando-se 110 cópias compartilhadas entre \textit{Pokkah Boeng} e \textit{smut} e 30 entre \textit{Viral Disease} e \textit{smut} ($44{,}3\%$ da classe \textit{smut} contaminada).
+
+Após o expurgo estrito por MD5, restaram \textbf{5.389 imagens únicas e puras}, particionadas de forma estratificada em $80\%$ para treinamento ($4.313$ imagens) e $20\%$ para validação inédita (\texttt{val/}, $1.076$ imagens). O modelo \textbf{\texttt{v08}} (MobileNetV2 $\alpha=0{,}35$, entrada $160\times 160\times 3$ com $S_{\mathrm{in}}=1/127{,}5$, $Z_{\mathrm{in}}=0$, cabeça \texttt{GlobalAveragePooling2D -> Dropout(0.30) -> Dense(11)}, \texttt{BatchNormalization} congelado no ajuste fino) foi treinado com \texttt{interpolation="area"}, aumentação de dados preservadora de bordas e \textit{Categorical Focal Crossentropy} ($\gamma=2{,}0$, \textit{label smoothing} $=0{,}02$) \parencite{lin2017focal} com pesos suavizados por potência $p^{0{,}75}$, seguido de quantização inteira completa INT8. Para os ensaios comparativos em hardware, utilizaram-se lotes balanceados de 550 amostras (50 por classe) e de 132 amostras ($11\times 12$ na homologação da Fase 2).
+
+\subsection{Pipeline Óptico On-Chip: Modo 7 (\texttt{RGB8888 + BoxAvg + LUT Espacial + IDCT})}
+
+Para eliminar o viés de truncamento do modo legado RGB565 (\textit{Modo 0}) e acelerar a subamostragem em \texttt{src/image\_processor.cpp}, projetou-se o \textbf{Modo 7}:
+\begin{enumerate}
+    \item \textbf{Escalonamento IDCT adaptativo no domínio da frequência:} Seleciona-se \texttt{JPEG\_SCALE\_QUARTER} ($1/4$) sempre que $(W_0 \gg 2) \ge 160$ e $(H_0 \gg 2) \ge 160$, ou \texttt{JPEG\_SCALE\_HALF} ($1/2$) caso $(W_0 \gg 1) \ge 160$ e $(H_0 \gg 1) \ge 160$, reduzindo em até $93{,}75\%$ os pixels entregues ao callback.
+    \item \textbf{Decodificação nativa \texttt{RGB8888} e LUTs em SRAM:} Decodifica-se em palavras alinhadas de 32 bits com 24 bits úteis de cor (8 bits por canal R, G e B). Tabelas \texttt{s\_src\_to\_dst\_x/y[4096]} em SRAM interna substituem $786.432$ divisões espaciais por consultas de 1 ciclo, mapeando cada pixel para uma matriz \texttt{BoxAccumulator} compactada em \textbf{8 bytes} (\texttt{uint16\_t sum\_r, sum\_g, sum\_b, count}, totalizando $200\text{ KB}$ na PSRAM para $160\times 160$). Com \texttt{IDCT 1/4--1/2}, cada célula acumula $\le 40$ pixels ($\text{soma} \le 10.200 \ll 65.535$), sem risco de \textit{overflow} em \texttt{uint16\_t}.
+    \item \textbf{Normalização com arredondamento inteiro:} Ao final do quadro, a média arredondada ao inteiro mais próximo e a quantização afim são computadas para os $25.600$ pixels:
+    \begin{equation}
+    q_{\text{canal}}(u,v) = \left\lfloor \frac{\text{soma}_{\text{canal}} + (c \gg 1)}{c} \right\rfloor - 128,
+    \label{eq:boxround}
+    \end{equation}
+    mantendo zero erro de escala e paridade numérica frente ao treinamento.
+\end{enumerate}
+
+\subsection{Paralelismo Híbrido FreeRTOS em Dois Níveis e Hierarquia de Memória}
+
+O firmware (\texttt{src/main.cpp}, \texttt{src/tflite\_classifier.cpp}) desacopla rede, decodificação e inferência em dois níveis:
+\begin{itemize}
+    \item \textbf{Nível 1 (Macro-Pipeline Inter-Quadros):} O Core 0 (\texttt{PRO\_CPU}) executa a pilha LwIP (\texttt{WIFI\_PS\_NONE}, \texttt{lru\_purge\_enable}), o servidor HTTP/WebSocket (prioridade 2) e \texttt{decode\_task} (prioridade 5); o Core 1 (\texttt{APP\_CPU}) executa \texttt{inference\_task} (prioridade 5). Um \textit{pool} duplo de tensores de entrada ($2 \times 76{,}8\text{ KB}$) com devolução antecipada após \texttt{memcpy} permite decodificar o quadro $N+1$ enquanto o quadro $N$ é inferido na \texttt{tensor\_arena} de $800\text{ KB}$ alocada na Octal PSRAM.
+    \item \textbf{Nível 2 (Fork-Join \texttt{esp-nn} + SRAM Interna):} Alocou-se um \textit{scratch buffer} de \textbf{$48\text{ KB}$ na SRAM interna} (\texttt{s\_sram\_scratch\_buf}, alinhado a 16 bytes) para os kernels SIMD do Core 1 e \textbf{$25\text{ KB}$ em SRAM} para o trabalhador auxiliar \texttt{esp\_nn\_worker} no Core 0, além de \texttt{CONFIG\_NN\_SKIP\_NUDGE=y} e barramento Octal PSRAM a $80\text{ MHz}$ DDR.
+\end{itemize}
+
+\subsection{Co-Simulação HIL MAVLink (\textit{Pause-and-Classify})}
+
+A bancada HIL (\texttt{scripts/hil\_mavlink\_simulator.py}) modela um VANT em grade de $5\times 11$ waypoints ($55$ pontos, espaçamento $25\text{ m}\times 18\text{ m}$, $1.000\text{ m}$ de percurso, $15\text{ m}$ AGL, velocidade de cruzeiro $5{,}0\text{ m/s}$) sobre um talhão de referência em Ribeirão Preto/SP, transmitindo telemetria MAVLink v2 via UDP (\texttt{14550}) e injetando quadros do conjunto de teste via WebSocket binário para a placa física ESP32-S3. Em cada ponto amostral, o controlador executa uma parada momentânea (\texttt{MAV\_CMD\_DO\_PAUSE\_CONTINUE}) de $\approx 500\text{ ms}$ para estabilização antes da captura e classificação, gerando ao final arquivos CSV, GeoJSON (RFC 7946) e mapas KDE 2D (\texttt{scripts/generate\_infestation\_heatmaps.py}).
+
+\section{Resultados e Discussão}
+
+\subsection{Fidelidade Radiométrica das 8 Variantes de \texttt{JPEGDraw()}}
+
+A Tabela~\ref{tab:jpegdraw} e a Figura~\ref{fig:jpegdraw} apresentam a avaliação comparativa das 8 variantes de decodificação sobre o lote limpo de 550 amostras (50 por classe) sob o mesmo modelo \texttt{v08}, tendo como referência áurea \texttt{tf.image.resize(method='area')}. O modo legado \textit{Modo 0} (\texttt{RGB565 ZeroFill + Overwrite}) apresentou viés DC de $-2{,}90\text{ LSB}$, MAE de $9{,}14\text{ LSB}$, RMSE de $13{,}86\text{ LSB}$ ($\text{PSNR} = 27{,}05\text{ dB}$) e acurácia de $89{,}27\%$. Em contraste, o \textbf{Modo 7} (\texttt{RGB8888 + BoxAvg}) atingiu erro nulo ($\text{Bias DC} = 0{,}00\text{ LSB}$, $\text{MAE} = 0{,}00\text{ LSB}$, $\text{RMSE} = 0{,}00\text{ LSB}$, $\text{PSNR} = \infty$) e a maior acurácia diagnóstica (\textbf{$91{,}09\%$}, $501/550$ acertos em emulação de host; $+1{,}82\text{ p.p.}$ isolado sobre o Modo 0 no mesmo modelo; $89{,}41\%$ [$962/1.076$] na partição inédita \texttt{val/} de 1.076 imagens).
+
+\begin{table}[htbp]
+\centering
+\caption{Fidelidade Radiométrica e Acurácia das 8 Variantes de \texttt{JPEGDraw()} (Modelo \texttt{v08}, $N=550$ Limpas)}
+\label{tab:jpegdraw}
+\begin{threeparttable}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Variante de Pré-Processamento} & \textbf{Bias DC} & \textbf{MAE (LSB)} & \textbf{RMSE (LSB)} & \textbf{PSNR (dB)} & \textbf{Acurácia (\%)} \\ \midrule
+0. RGB565 ZeroFill + Overwrite (Legado) & $-2{,}90$ & $9{,}14$ & $13{,}86$ & $27{,}05$ & $89{,}27$ \\
+1. RGB565 BitRep + Overwrite & $+0{,}34$ & $8{,}77$ & $13{,}76$ & $27{,}33$ & $89{,}64$ \\
+2. RGB8888 Nativo + Overwrite & $-0{,}07$ & $7{,}91$ & $13{,}13$ & $27{,}98$ & $90{,}18$ \\
+3. RGB565 BitRep + FastLUT & $+0{,}34$ & $8{,}77$ & $13{,}76$ & $27{,}33$ & $89{,}64$ \\
+4. RGB8888 Nativo + FastLUT & $-0{,}07$ & $7{,}91$ & $13{,}13$ & $27{,}98$ & $90{,}18$ \\
+5. RGB565 ZeroFill + BoxAvg & $-2{,}84$ & $2{,}84$ & $3{,}14$ & $38{,}19$ & $90{,}55$ \\
+6. RGB565 BitRep + BoxAvg & $+0{,}41$ & $1{,}26$ & $1{,}67$ & $43{,}72$ & $90{,}36$ \\
+\textbf{7. RGB8888 Nativo + BoxAvg (Proposto)} & $\mathbf{0{,}00}$ & $\mathbf{0{,}00}$ & $\mathbf{0{,}00}$ & $\mathbf{\infty}$ & $\mathbf{91{,}09}$ \\ \bottomrule
+\end{tabular}%
+}
+\begin{tablenotes}
+\small
+\item \textit{Nota.} Fonte: \texttt{03\_jpegdraw\_8modos\_v08\_550limpas.csv} ($4.400$ inferências em emulação de host).
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig2_jpegdraw_fidelity.pdf}
+\caption{Comparativo das 8 variantes de \texttt{JPEGDraw()} no lote limpo MD5 (\texttt{v08}, $N=550$ por modo): acurácia diagnóstica e erro radiométrico (MAE / PSNR) frente à referência \texttt{tf.image.resize('area')}.}
+\label{fig:jpegdraw}
+\end{figure}
+
+\subsection{Impacto do Co-Design e Auditoria MD5 por Classe no Hardware ESP32-S3}
+
+Avaliando o sistema completo no hardware físico ESP32-S3 antes e depois do co-design (Teste 1: \texttt{v07} + Modo 0 em $550$ amostras brutas vs. Teste 6: \texttt{v08} + Modo 7 em $550$ amostras limpas MD5), a acurácia global elevou-se de \textbf{$82{,}55\%$} ($454/550$) para \textbf{$89{,}82\%$} ($494/550$, $\text{Macro-F1} = 89{,}56\%$). A diferença de $1{,}27\text{ p.p.}$ ($7$ amostras) entre a emulação em host do Modo 7 ($91{,}09\%$, $501/550$) e a execução física no ESP32-S3 ($89{,}82\%$, $494/550$) decorre do escalonamento entrópico adaptativo (\texttt{IDCT 1/4--1/2}) na biblioteca \texttt{JPEGDEC} combinado ao arredondamento de ponto fixo nos kernels \texttt{esp-nn}.
+
+A Tabela~\ref{tab:classes} e a Figura~\ref{fig:classes} detalham o desempenho completo por classe no Teste 6. A classe \textit{smut} saltou de \textbf{$6{,}0\%$} ($3/50$ no Teste 1 em silício; $4{,}0\%$ em host Modo 0) para \textbf{$84{,}0\%$} ($42/50$, $\text{F1}=91{,}3\%$, precisão $100{,}0\%$), enquanto \textit{Pokkah Boeng} avançou de $74{,}0\%$ para \textbf{$100{,}0\%$} ($\text{F1}=100{,}0\%$) com zero confusões cruzadas entre ambas. Como limitação observada após a remoção de duplicatas, \textit{Dried Leaves} recuou de $98{,}0\%$ (inflado por vazamento de dados no \texttt{v07}) para $52{,}0\%$ ($26/50$), tendo seus $24$ falsos negativos absorvidos por \textit{Banded Chlorosis} ($17$) e \textit{Yellow Leaf} ($7$) devido à sobreposição visual de necroses cloróticas.
+
+\begin{table}[htbp]
+\centering
+\caption{Métricas Diagnósticas por Classe no Hardware Físico ESP32-S3 (Teste 6, \texttt{v08} Modo 7, $N=550$ Limpas)}
+\label{tab:classes}
+\begin{threeparttable}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Classe Fitossanitária} & \textbf{Acertos ($N=50$)} & \textbf{Precisão (\%)} & \textbf{Revocação (\%)} & \textbf{F1-Score (\%)} \\ \midrule
+\textit{Banded Chlorosis} & $47/50$ & $67{,}1$ & $94{,}0$ & $78{,}3$ \\
+\textit{Brown Spot} & $50/50$ & $94{,}3$ & $100{,}0$ & $97{,}1$ \\
+\textit{BrownRust} & $49/50$ & $92{,}5$ & $98{,}0$ & $95{,}1$ \\
+\textit{Dried Leaves} & $26/50$ & $100{,}0$ & $52{,}0$ & $68{,}4$ \\
+\textit{Grassy shoot} & $50/50$ & $96{,}2$ & $100{,}0$ & $98{,}0$ \\
+\textit{Healthy Leaves} & $40/50$ & $95{,}2$ & $80{,}0$ & $87{,}0$ \\
+\textit{Pokkah Boeng} & $50/50$ & $100{,}0$ & $100{,}0$ & $100{,}0$ \\
+\textit{Sett Rot} & $50/50$ & $100{,}0$ & $100{,}0$ & $100{,}0$ \\
+\textit{Viral Disease} & $46/50$ & $78{,}0$ & $92{,}0$ & $84{,}4$ \\
+\textit{Yellow Leaf} & $44/50$ & $83{,}0$ & $88{,}0$ & $85{,}4$ \\
+\textit{smut} (Carvão) & $42/50$ & $100{,}0$ & $84{,}0$ & $91{,}3$ \\ \midrule
+\textbf{Global / Macro-F1} & $\mathbf{494/550}$ & --- & $\mathbf{89{,}82}$ & $\mathbf{89{,}56}$ \\ \bottomrule
+\end{tabular}
+\begin{tablenotes}
+\small
+\item \textit{Nota.} Fonte: \texttt{04\_psram80mhz\_v08\_limpo\_550.csv}.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig3_class_recovery_md5.pdf}
+\caption{Sensibilidade por classe no hardware ESP32-S3 comparando o sistema inicial (\texttt{v07} Modo 0, lote bruto) e o sistema saneado (\texttt{v08} Modo 7, lote limpo MD5, $N=50$/classe).}
+\label{fig:classes}
+\end{figure}
+
+\subsection{Evolução Computacional em Silício (Testes 1 a 8)}
+
+A Tabela~\ref{tab:silicio} e a Figura~\ref{fig:evolucao} consolidam os oito ensaios cronológicos executados no projeto (incluindo os Testes 3 e 4, correspondentes às baterias comparativas dos 8 modos \texttt{JPEGDraw} sobre \texttt{v07} e \texttt{v08} com $4.400$ e $13.104$ inferências em host). No Teste 2 (Dual-Core sem SRAM), a vazão de lote subiu para $0{,}96\text{ img/s}$, mas a latência individual no chip degradou para $1.809{,}7\text{ ms}$ por contenção na PSRAM a $40\text{ MHz}$. Com a alocação em SRAM ($48\text{ KB}+25\text{ KB}$) e Fork-Join \texttt{esp-nn} (Teste 5), a inferência caiu para $336{,}3\text{ ms}$, embora o \textit{Modem Sleep} do Wi-Fi tenha degradado a vazão de rede antes da introdução de \texttt{WIFI\_PS\_NONE}.
+
+No Teste 6 (PSRAM $80\text{ MHz}$ DDR + \texttt{BoxAccumulator} 8~B + \texttt{-O2} + \texttt{WIFI\_PS\_NONE}), a decodificação atingiu $102{,}7 \pm 39{,}4\text{ ms}$ ($p_{95}=219{,}0\text{ ms}$, $p_{99}=233{,}0\text{ ms}$) e a inferência $283{,}4 \pm 0{,}5\text{ ms}$ ($p_{95}=p_{99}=284{,}0\text{ ms}$), totalizando $386{,}1 \pm 39{,}3\text{ ms}$ no chip ($p_{95}=502{,}0\text{ ms}$, $p_{99}=516{,}0\text{ ms}$) e vazão efetiva de lote de $1{,}77\text{ img/s}$ (incluindo \textit{overhead} WebSocket e persistência em disco no host). Na homologação da Fase 2 (Teste 8, lote balanceado de $132$ amostras sob SPA Vue.js~3 e telemetria a $1\text{ Hz}$ protegida por \texttt{s\_ws\_mutex}), a inferência manteve-se estável em $284{,}4 \pm 1{,}0\text{ ms}$, comprovando o isolamento de prioridades no FreeRTOS.
+
+\begin{table}[htbp]
+\centering
+\caption{Evolução Cronológica de Desempenho no Hardware Físico ESP32-S3 (Testes 1, 2, 5, 6, 7 e 8)}
+\label{tab:silicio}
+\begin{threeparttable}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{Ensaio} & \textbf{Configuração Arquitetural ($N$)} & \textbf{Dec. (ms)} & \textbf{Inf. (ms)} & \textbf{Chip (ms)} & \textbf{Vazão (img/s)} & \textbf{Acc. (\%)} \\ \midrule
+T1 & Baseline Single-Core, \texttt{v07} Modo 0 ($550$ brutas) & $814{,}0 \pm 104{,}2$ & $626{,}6 \pm 1{,}0$ & $1.440{,}6$ & $0{,}63$ & $82{,}55$ \\
+T2 & Dual-Core s/ SRAM, \texttt{v07} Modo 0 ($550$ brutas) & $1.032{,}4 \pm 137{,}4$ & $777{,}4 \pm 12{,}2$ & $1.809{,}7$ & $0{,}96$ & $82{,}55$ \\
+T5 & SRAM $48\text{ KB}+25\text{ KB}$ + Fork-Join, \texttt{v07}$^\dagger$ ($550$ brutas) & $145{,}2 \pm 45{,}4$ & $336{,}3 \pm 0{,}8$ & $481{,}5$ & $0{,}14^*$ & $83{,}09$ \\
+\textbf{T6} & \textbf{PSRAM 80MHz + BoxAcc 8B + -O2, \texttt{v08} ($550$ limpas)} & $\mathbf{102{,}7 \pm 39{,}4}$ & $\mathbf{283{,}4 \pm 0{,}5}$ & $\mathbf{386{,}1}$ & $\mathbf{1{,}77}$ & $\mathbf{89{,}82}$ \\
+T7 & Stress Test Primário, \texttt{v08} Modo 7 ($6.748$ brutas) & $98{,}2 \pm 29{,}7$ & $283{,}4 \pm 0{,}5$ & $381{,}5$ & $1{,}63$ & $82{,}26$ \\
+T8 & Fase 2: SPA Vue 3 + Telemetria 1Hz, \texttt{v08} ($132$ limpas) & $96{,}3 \pm 29{,}1$ & $284{,}4 \pm 1{,}0$ & $380{,}7$ & $1{,}30$ & $78{,}03$ \\ \bottomrule
+\end{tabular}%
+}
+\begin{tablenotes}
+\small
+\item \textit{Nota.} Testes 3 e 4 correspondem às auditorias em host dos 8 modos \texttt{JPEGDraw} ($N=4.400$ e $N=13.104$).
+\item $^\dagger$No Teste 5, a partição \texttt{/storage} ainda retinha o binário \texttt{v07} antes do \texttt{uploadfs} do \texttt{v08} na Fase 1.
+\item $^*$No Teste 5, o \textit{Modem Sleep} causou retenções TCP antes de \texttt{WIFI\_PS\_NONE}.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig1_hardware_evolution.pdf}
+\caption{Evolução da latência média \textit{on-chip} (decodificação JPEG + inferência INT8) e acurácia global ao longo das baterias em silício físico ESP32-S3 (Testes 1 a 8).}
+\label{fig:evolucao}
+\end{figure}
+
+\subsection{Stress Test em Larga Escala (9.269 Imagens) e \textit{Domain Shift}}
+
+No Teste 7 ($9.269$ imagens processadas continuamente em $5.678{,}1\text{ s}$ / $94{,}6\text{ min}$ com zero falhas de memória ou rede), a inferência permaneceu invariante em $283{,}4 \pm 0{,}5\text{ ms}$, atestando estabilidade térmica a $240\text{ MHz}$. Na base primária bruta ($N=6.748$), a acurácia foi de $82{,}26\%$ ($5.551/6.748$). Contudo, na base secundária externa de \textcite{sugarcaneDataset} ($N=2.521$ imagens em 5 classes), a acurácia mapeada caiu para \textbf{$3{,}13\%$} ($0{,}00\%$ direto; $518$ amostras de \textit{RedRot} fora do vocabulário de 11 classes), evidenciando severo \textit{Domain Shift} por diferenças de sensor, iluminação e compressão. Esse resultado demonstra que modelos treinados em domínio único exigem limiar de rejeição por confiança ($\max p < \tau$) e adaptação de domínio antes de operação agronômica irrestrita em campo.
+
+\subsection{Co-Simulação HIL MAVLink e Produtos Cartográficos SIG}
+
+Na bancada HIL de 55 waypoints ($1.000\text{ m}$ de trajetória em grade $5\times 11$), todos os $55/55$ quadros foram classificados com tempo médio de ciclo de parada de \textbf{$1.130{,}1 \pm 128{,}0\text{ ms}$} ($500{,}6 \pm 0{,}1\text{ ms}$ de estabilização, $94{,}2 \pm 27{,}5\text{ ms}$ de decodificação, $283{,}3 \pm 0{,}5\text{ ms}$ de inferência e serialização JSON/CSV), permanecendo $38{,}9\%$ abaixo do teto de $1.850\text{ ms}$. A execução acelerada em bancada transcorreu em $76{,}9\text{ s}$ (timestamps do log); em cinemática física real a $5{,}0\text{ m/s}$, o deslocamento de $1.000\text{ m}$ somado às 55 paradas requer $\approx 262{,}2\text{ s}$. Considerando o tempo de voo entre waypoints espaçados de $18\text{ m}$ ($3{,}6\text{ s}$) mais o ciclo de parada ($1{,}13\text{ s}$), totalizando $4{,}73\text{ s}$ por ponto, uma bateria de $25\text{ min}$ ($1.500\text{ s}$) comporta aproximadamente \textbf{317 waypoints georreferenciados} por voo. As Figuras~\ref{fig:hil2d} e~\ref{fig:ferrugem} ilustram o painel cartográfico 2D e o mapa de calor de Ferrugem Marrom gerados automaticamente para QGIS.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.56\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{mapa_infestacao_talhao_2d.png}
+    \caption{Painel cartográfico 2D da missão HIL (55 waypoints).}
+    \label{fig:hil2d}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{mapa_foco_ferrugem_brownrust.png}
+    \caption{Mapa KDE isolando foco de Ferrugem Marrom.}
+    \label{fig:ferrugem}
+\end{subfigure}
+\caption{Produtos cartográficos SIG sintetizados automaticamente após a co-simulação HIL MAVLink no Talhão 04.}
+\label{fig:sig}
+\end{figure}
+
+\section{Limitações, Trabalhos Futuros e Conclusão}
+
+Reconhecem-se quatro limitações principais: (i) operação em mundo fechado de 11 classes, vulnerável a patologias OOV como \textit{RedRot}; (ii) colapso em domínio cruzado ($3{,}13\%$ no conjunto de \cite{sugarcaneDataset}); (iii) sensibilidade reduzida em \textit{Dried Leaves} ($52{,}0\%$) após eliminação do vazamento de dados; e (iv) validação HIL baseada em cinemática simulada e injeção WebSocket sem câmera CMOS física em voo. Como trabalhos futuros propõem-se: Adaptação Adversarial de Domínio (DANN) \parencite{ganin2016domain} com equalização CLAHE, inclusão da 12ª classe (\textit{RedRot}) com filtro de rejeição por entropia, e ensaios de voo em campo com sensor de obturador global. Conclui-se que o co-design entre auditoria MD5, pré-processamento Modo 7 ($\text{PSNR}=\infty$) e paralelismo híbrido em SRAM interna viabiliza o diagnóstico fitossanitário em borda no ESP32-S3 com latência determinística ($376\text{--}386\text{ ms}$ no chip) e integração nativa a fluxos SIG agrícolas.
+
+\section*{Declarações Finais}
+\begin{itemize}
+    \item \textbf{Disponibilidade de Dados e Código:} Firmware C++, scripts Python de avaliação/HIL, planilhas CSV de benchmarks e código-fonte LaTeX estão disponíveis no repositório do projeto (\texttt{sugarcane}).
+    \item \textbf{Contribuições de Autoria (CRediT):} V. G. F. Silva --- Conceituação, Curadoria de Dados, Análise Formal, Investigação, Metodologia, Software, Validação, Visualização e Redação.
+    \item \textbf{Uso Transparente de Ferramentas de IA:} Este manuscrito utilizou a suíte \textit{Academic Research Skills} (licença CC-BY-NC-4.0) como copilot de estruturação, auditoria bibliográfica (\textit{Integrity Gates 1 e 2}), revisão simulada por pares e formatação LaTeX; todas as medições empíricas e decisões científicas são de responsabilidade exclusiva do autor.
+    \item \textbf{Conflito de Interesses:} O autor declara não haver conflitos de interesses.
+\end{itemize}
+
+\printbibliography[title={Referências}]
+
+\end{document}

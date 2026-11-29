@@ -81,9 +81,9 @@ A Tabela \ref{tab:comparativo_v07_v08} compara os principais indicadores de clas
 \label{tab:comparativo_v07_v08}
 \begin{tabular}{lccc}
 \toprule
-\textbf{Métrica de Avaliação} & \textbf{Baseline (v07 + Modo 0)} & \textbf{Final (v08 + Modo 7)} & \textbf{Evolução / Ganho} \\
+\textbf{Métrica de Avaliação} & \textbf{Baseline (v07 + Modo 0, 550 brutas)} & \textbf{Final (v08 + Modo 7, 550 limpas)} & \textbf{Evolução / Ganho} \\
 \midrule
-Acurácia Global (550 Amostras Limpas) & $82,36\%$ (453/550) & \textbf{91,09\% (501/550)} & \textbf{+8,73\% (+48 acertos)} \\
+Acurácia Global (550 Amostras; ver nota) & $82,36\%$ (453/550 brutas) & \textbf{91,09\% (501/550 limpas)} & \textbf{+8,73 p.p.} \\
 Acurácia em Validação Inédita (\texttt{val/}) & --- & \textbf{89,41\% (962/1.076)} & Generalização consistente \\
 Confiança Média nas Predições         & $79,13\%$ & \textbf{86,20\%} & \textbf{+7,07 pontos perc.} \\
 Acurácia na Classe \textit{smut}      & $4,0\%$ (2/50) & \textbf{84,0\% (42/50)} & \textbf{21x mais acertos} \\
@@ -140,7 +140,7 @@ A Tabela \ref{tab:benchmark_hardware} detalha a evolução sistemática das mét
 \label{tab:benchmark_hardware}
 \begin{tabular}{lcccc}
 \toprule
-\textbf{Métrica de Hardware} & \textbf{Single-Core (Base)} & \textbf{Dual-Core Base} & \textbf{Final Otimizado} & \textbf{Ganho Líquido} \\
+\textbf{Métrica de Hardware} & \textbf{Single-Core (v07, brutas)} & \textbf{Dual-Core Base (v07, brutas)} & \textbf{Final Otimizado (v08, limpas)} & \textbf{Ganho Líquido} \\
 \midrule
 Tempo Total do Lote (550 fotos) & $871,51\text{ s}$ ($14,53\text{ min}$) & $574,89\text{ s}$ ($9,58\text{ min}$) & \textbf{310,83 s (5,18 min)} & \textbf{-64,3\% (-560,7 s)} \\
 Taxa de Vazão (*Throughput*)    & $0,63\text{ fotos/s}$                  & $0,96\text{ fotos/s}$                 & \textbf{1,77 fotos/s}        & \textbf{2,81x maior vazão} \\
@@ -148,8 +148,8 @@ Cadência Média entre Respostas  & $1.581,3\text{ ms}$                    & $1.
 Tempo Médio de Inferência TFLite & $626,6\text{ ms}$                     & $777,4\text{ ms}$                     & \textbf{283,4 ms} (med. 283 ms) & \textbf{-63,5\% (-494,0 ms)} \\
 Tempo Médio de Decode JPEG       & $814,0\text{ ms}$                     & $1.032,4\text{ ms}$                   & \textbf{102,7 ms}            & \textbf{-90,1\% (-929,7 ms)} \\
 Tempo Total no Chip por Frame    & $1.440,6\text{ ms}$                   & $1.809,8\text{ ms}$                   & \textbf{386,1 ms}            & \textbf{4,7x mais rápido} \\
-Acurácia Global no ESP32-S3     & $82,36\%$                              & $82,55\%$                             & \textbf{89,82\% (494/550)}   & \textbf{+7,46 pontos perc.} \\
-Acurácia na Classe \textit{smut} & $4,0\%$                               & $4,0\%$                               & \textbf{84,0\% (42/50)}      & \textbf{21x mais acertos} \\
+Acurácia Global no ESP32-S3     & $82,55\%$ (454/550)                   & $82,55\%$ (454/550)                   & \textbf{89,82\% (494/550)}   & \textbf{+7,27 p.p.} \\
+Acurácia na Classe \textit{smut} & $6,0\%$ (3/50)                        & $6,0\%$ (3/50)                        & \textbf{84,0\% (42/50)}      & \textbf{14x mais acertos} \\
 \bottomrule
 \end{tabular}
 \end{table}
