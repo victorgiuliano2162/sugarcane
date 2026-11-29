@@ -1,0 +1,431 @@
+{
+  "timestamp": "2026-11-29 10:30:12",
+  "cfg": {
+    "rot_factor": 0.0325,
+    "zoom_range": [
+      -0.052000000000000005,
+      0.0325
+    ],
+    "contrast_factor": 0.078,
+    "translation_factor": 0.0,
+    "noise_std": 0.0,
+    "mixup_alpha": 0.0,
+    "mixup_prob": 0.0,
+    "spatial_dropout_rate": 0.05,
+    "dropout_rate": 0.3,
+    "l2_weight_decay": 1e-05,
+    "label_smoothing_f32": 0.02,
+    "label_smoothing_qat": 0.02,
+    "freeze_ratio_phase2a": 0.0,
+    "freeze_ratio_phase2b": 0.0,
+    "lr_phase1": 0.0012,
+    "lr_phase2a": 6e-05,
+    "lr_phase2b": 1.5e-05,
+    "lr_qat": 1e-05,
+    "epochs_phase1": 12,
+    "epochs_phase2a": 35,
+    "epochs_phase2b": 10,
+    "epochs_qat": 20,
+    "patience_phase2a": 8,
+    "patience_phase2b": 4,
+    "ordem": 1,
+    "key": [
+      0.35,
+      192
+    ],
+    "alpha": 0.35,
+    "res": 192,
+    "img_size": [
+      192,
+      192
+    ],
+    "grid_final": "6x6",
+    "nome_curto": "mbnet_a035_r192",
+    "slug_pasta": "01_mobilenetv2_a035_192x192_boxavg_4stage_cleancooldown_qat_ce_int8",
+    "titulo": "MobileNetV2 (α=0.35 @ 192×192 — Grid 6×6)",
+    "estrategia_resumo": "MobileNetV2 α=0.35 @ 192×192 | BoxAvg (area) | Anti-Leakage D4-dHash + Split 80/10/10 | SpatialDropout2D (0.05) | 4 Estágios (Warmup→FT→CleanCooldown→QAT) | Loss Desacoplada no QAT (CE smooth=0.02, peso neutro)"
+  },
+  "hw": {
+    "tflite_filename": "model_mbnet_a035_r192_int8.tflite",
+    "res": 192,
+    "grid_final": "6x6",
+    "kb_size": 617.4375,
+    "storage_10mb_pct": 6.0296630859375,
+    "flash_budget_4mb_pct": 15.07415771484375,
+    "fits_flash_4mb": true,
+    "total_params": 417894,
+    "mmacs": 42.624192,
+    "max_in_ch": 336,
+    "estimated_arena_kb": 853.5,
+    "recommended_arena_kb": 896,
+    "fits_arena_4mb": true,
+    "tensor_size_bytes": 110592,
+    "box_acc_kb": 288.0,
+    "total_psram_est_kb": 2017.4375,
+    "psram_8mb_pct": 24.626922607421875,
+    "esp_nn_scratch_kb": 23.9375,
+    "dualcore_scratch_rec_kb": 25,
+    "fits_sram_48kb": true,
+    "num_ops": 66,
+    "unique_ops": [
+      "ADD",
+      "CONV_2D",
+      "DELEGATE",
+      "DEPTHWISE_CONV_2D",
+      "FULLY_CONNECTED",
+      "MEAN",
+      "SOFTMAX"
+    ],
+    "firmware_ops_ok": true,
+    "is_pure_int8": true,
+    "esp32s3_latency_pure_ms": 378.47535198937965,
+    "esp32s3_fps": 2.6421799854170183,
+    "energy_mj": 272.50225343235337,
+    "netscore_db": 65.64225416506463
+  },
+  "tempo_fases": {
+    "F1": 3.1004361152648925,
+    "F2A": 10.664306004842123,
+    "F2B": 3.1748215476671855,
+    "F3_QAT": 12.103497139612834
+  },
+  "epocas_fases": {
+    "F1": 11,
+    "F2A": 35,
+    "F2B": 10,
+    "F3_QAT": 15
+  },
+  "tempo_total_min": 29.209202063083648,
+  "metricas_f32_val": {
+    "cm": [
+      [
+        471,
+        4,
+        1,
+        0,
+        5,
+        0
+      ],
+      [
+        1,
+        284,
+        5,
+        2,
+        1,
+        4
+      ],
+      [
+        0,
+        15,
+        212,
+        2,
+        8,
+        6
+      ],
+      [
+        0,
+        8,
+        2,
+        279,
+        10,
+        12
+      ],
+      [
+        0,
+        4,
+        3,
+        11,
+        262,
+        2
+      ],
+      [
+        0,
+        29,
+        6,
+        13,
+        7,
+        244
+      ]
+    ],
+    "acc_por_classe": [
+      97.92099792099792,
+      95.62289562289563,
+      87.24279835390946,
+      89.71061093247589,
+      92.90780141843972,
+      81.60535117056857
+    ],
+    "f1_por_classe": [
+      98.84575026232949,
+      88.61154446177846,
+      89.83050847457628,
+      90.29126213592234,
+      91.13043478260869,
+      86.06701940035273
+    ],
+    "acc_top1": 91.58389963408258,
+    "acc_top2": 97.33403031887087,
+    "f1_macro": 90.79608658626131,
+    "precision_macro": 91.04445741844756,
+    "recall_macro": 90.83507590321454,
+    "kappa": 89.78967918641784,
+    "mcc": 89.84305394955155,
+    "conf_corretos": 80.529541015625,
+    "conf_errados": 51.35748291015625,
+    "ece": 13.525906753552503,
+    "n_amostras": 1913
+  },
+  "metricas_int8_val": {
+    "cm": [
+      [
+        471,
+        2,
+        5,
+        1,
+        2,
+        0
+      ],
+      [
+        4,
+        279,
+        6,
+        0,
+        2,
+        6
+      ],
+      [
+        2,
+        22,
+        196,
+        1,
+        16,
+        6
+      ],
+      [
+        1,
+        10,
+        5,
+        265,
+        16,
+        14
+      ],
+      [
+        1,
+        5,
+        4,
+        15,
+        257,
+        0
+      ],
+      [
+        2,
+        28,
+        10,
+        12,
+        11,
+        236
+      ]
+    ],
+    "acc_por_classe": [
+      97.92099792099792,
+      93.93939393939394,
+      80.65843621399176,
+      85.20900321543408,
+      91.13475177304964,
+      78.92976588628763
+    ],
+    "f1_por_classe": [
+      97.92099792099792,
+      86.78071539657853,
+      83.5820895522388,
+      87.60330578512396,
+      87.71331058020478,
+      84.13547237076648
+    ],
+    "acc_top1": 89.07475169890225,
+    "acc_top2": 95.71353894406691,
+    "f1_macro": 87.95598193431843,
+    "precision_macro": 88.33906062865715,
+    "recall_macro": 87.96539149152585,
+    "kappa": 86.73919446187564,
+    "mcc": 86.80879064734059,
+    "conf_corretos": 93.57339477539062,
+    "conf_errados": 59.87369918823242,
+    "ece": 1.147594147493748,
+    "n_amostras": 1913,
+    "host_latency_ms": 1.1552638186095838,
+    "quant_params": {
+      "in_scale": 0.007843137718737125,
+      "in_zp": 0,
+      "out_scale": 0.00390625,
+      "out_zp": -128
+    }
+  },
+  "metricas_f32_test": {
+    "cm": [
+      [
+        473,
+        4,
+        1,
+        0,
+        2,
+        0
+      ],
+      [
+        1,
+        281,
+        4,
+        2,
+        3,
+        4
+      ],
+      [
+        1,
+        22,
+        202,
+        4,
+        7,
+        7
+      ],
+      [
+        0,
+        4,
+        2,
+        284,
+        9,
+        12
+      ],
+      [
+        0,
+        1,
+        1,
+        5,
+        273,
+        2
+      ],
+      [
+        0,
+        14,
+        4,
+        13,
+        4,
+        264
+      ]
+    ],
+    "acc_por_classe": [
+      98.54166666666667,
+      95.25423728813558,
+      83.1275720164609,
+      91.31832797427653,
+      96.80851063829788,
+      88.2943143812709
+    ],
+    "f1_por_classe": [
+      99.05759162303664,
+      90.49919484702093,
+      88.40262582056893,
+      91.76090468497577,
+      94.13793103448276,
+      89.79591836734694
+    ],
+    "acc_top1": 93.03664921465969,
+    "acc_top2": 97.74869109947643,
+    "f1_macro": 92.27569439623866,
+    "precision_macro": 92.55596686383264,
+    "recall_macro": 92.22410482751808,
+    "kappa": 91.54837170662474,
+    "mcc": 91.58177590868594,
+    "conf_corretos": 80.5830307006836,
+    "conf_errados": 50.55039978027344,
+    "ece": 14.5448966581784,
+    "n_amostras": 1910
+  },
+  "metricas_int8_test": {
+    "cm": [
+      [
+        474,
+        1,
+        0,
+        1,
+        4,
+        0
+      ],
+      [
+        4,
+        276,
+        5,
+        1,
+        4,
+        5
+      ],
+      [
+        3,
+        34,
+        189,
+        4,
+        8,
+        5
+      ],
+      [
+        3,
+        8,
+        1,
+        268,
+        17,
+        14
+      ],
+      [
+        0,
+        1,
+        8,
+        14,
+        258,
+        1
+      ],
+      [
+        2,
+        16,
+        12,
+        8,
+        9,
+        252
+      ]
+    ],
+    "acc_por_classe": [
+      98.75,
+      93.55932203389831,
+      77.77777777777779,
+      86.17363344051448,
+      91.48936170212765,
+      84.2809364548495
+    ],
+    "f1_por_classe": [
+      98.13664596273291,
+      87.48019017432647,
+      82.53275109170306,
+      88.30313014827018,
+      88.65979381443299,
+      87.5
+    ],
+    "acc_top1": 89.89528795811519,
+    "acc_top2": 96.70157068062827,
+    "f1_macro": 88.76875186524428,
+    "precision_macro": 89.1826613111653,
+    "recall_macro": 88.67183856819464,
+    "kappa": 87.72859703273261,
+    "mcc": 87.78030040305904,
+    "conf_corretos": 93.56562805175781,
+    "conf_errados": 61.273189544677734,
+    "ece": 1.1963656716321776,
+    "n_amostras": 1910,
+    "host_latency_ms": 1.1779533973822254,
+    "quant_params": {
+      "in_scale": 0.007843137718737125,
+      "in_zp": 0,
+      "out_scale": 0.00390625,
+      "out_zp": -128
+    }
+  },
+  "pasta_sub": "/content/drive/MyDrive/tcc/v11_sugarcane_6classes/01_mobilenetv2_a035_192x192_boxavg_4stage_cleancooldown_qat_ce_int8",
+  "tflite_path": "/content/drive/MyDrive/tcc/v11_sugarcane_6classes/01_mobilenetv2_a035_192x192_boxavg_4stage_cleancooldown_qat_ce_int8/model_mbnet_a035_r192_int8.tflite"
+}

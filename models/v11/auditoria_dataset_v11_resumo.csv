@@ -1,0 +1,7 @@
+classe,bruto,dups_md5,colisoes_md5,limpos,grupos_unicos,razao_img_por_grupo,train,val,test
+BacterialBlights,4800,0,0,4800,3066,1.57,3839,481,480
+Healthy,3132,184,0,2948,1934,1.52,2356,297,295
+Mosaic,2772,344,0,2428,1640,1.48,1942,243,243
+RedRot,3108,0,0,3108,2025,1.53,2486,311,311
+Rust,3084,268,0,2816,1883,1.5,2252,282,282
+Yellow,3030,44,0,2986,1972,1.51,2388,299,299
