@@ -138,6 +138,15 @@ static void load_wifi_credentials_from_nvs() {
     nvs_close(nvs);
 }
 
+static void copy_wifi_field(uint8_t* dst, size_t dst_size, const char* src) {
+    size_t len = strlen(src);
+    if (len >= dst_size) {
+        len = dst_size - 1;
+    }
+    memcpy(dst, src, len);
+    dst[len] = '\0';
+}
+
 static void start_softap() {
     ESP_LOGW(TAG, "Iniciando modo SoftAP autonomo: SSID '%s'...", s_ap_ssid);
 
@@ -149,13 +158,13 @@ static void start_softap() {
     }
 
     wifi_config_t ap_config = {};
-    snprintf((char*)ap_config.ap.ssid, sizeof(ap_config.ap.ssid), "%s", s_ap_ssid);
+    copy_wifi_field(ap_config.ap.ssid, sizeof(ap_config.ap.ssid), s_ap_ssid);
     ap_config.ap.ssid_len = strlen(s_ap_ssid);
     ap_config.ap.channel = 6;
     ap_config.ap.max_connection = WIFI_AP_MAX_CONN;
 
     if (strlen(s_ap_pass) >= 8) {
-        snprintf((char*)ap_config.ap.password, sizeof(ap_config.ap.password), "%s", s_ap_pass);
+        copy_wifi_field(ap_config.ap.password, sizeof(ap_config.ap.password), s_ap_pass);
         ap_config.ap.authmode = WIFI_AUTH_WPA2_PSK;
     } else {
         ap_config.ap.authmode = WIFI_AUTH_OPEN;
@@ -201,8 +210,8 @@ void wifi_init_auto() {
     }
 
     wifi_config_t sta_config = {};
-    snprintf((char*)sta_config.sta.ssid, sizeof(sta_config.sta.ssid), "%s", s_sta_ssid);
-    snprintf((char*)sta_config.sta.password, sizeof(sta_config.sta.password), "%s", s_sta_pass);
+    copy_wifi_field(sta_config.sta.ssid, sizeof(sta_config.sta.ssid), s_sta_ssid);
+    copy_wifi_field(sta_config.sta.password, sizeof(sta_config.sta.password), s_sta_pass);
     sta_config.sta.threshold.authmode = (strlen(s_sta_pass) > 0) ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
 
     esp_wifi_set_mode(WIFI_MODE_STA);
