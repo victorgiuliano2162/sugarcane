@@ -149,13 +149,13 @@ static void start_softap() {
     }
 
     wifi_config_t ap_config = {};
-    strncpy((char*)ap_config.ap.ssid, s_ap_ssid, sizeof(ap_config.ap.ssid) - 1);
+    snprintf((char*)ap_config.ap.ssid, sizeof(ap_config.ap.ssid), "%s", s_ap_ssid);
     ap_config.ap.ssid_len = strlen(s_ap_ssid);
     ap_config.ap.channel = 6;
     ap_config.ap.max_connection = WIFI_AP_MAX_CONN;
 
     if (strlen(s_ap_pass) >= 8) {
-        strncpy((char*)ap_config.ap.password, s_ap_pass, sizeof(ap_config.ap.password) - 1);
+        snprintf((char*)ap_config.ap.password, sizeof(ap_config.ap.password), "%s", s_ap_pass);
         ap_config.ap.authmode = WIFI_AUTH_WPA2_PSK;
     } else {
         ap_config.ap.authmode = WIFI_AUTH_OPEN;
@@ -201,8 +201,8 @@ void wifi_init_auto() {
     }
 
     wifi_config_t sta_config = {};
-    strncpy((char*)sta_config.sta.ssid, s_sta_ssid, sizeof(sta_config.sta.ssid) - 1);
-    strncpy((char*)sta_config.sta.password, s_sta_pass, sizeof(sta_config.sta.password) - 1);
+    snprintf((char*)sta_config.sta.ssid, sizeof(sta_config.sta.ssid), "%s", s_sta_ssid);
+    snprintf((char*)sta_config.sta.password, sizeof(sta_config.sta.password), "%s", s_sta_pass);
     sta_config.sta.threshold.authmode = (strlen(s_sta_pass) > 0) ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
 
     esp_wifi_set_mode(WIFI_MODE_STA);
