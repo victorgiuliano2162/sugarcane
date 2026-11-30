@@ -41,6 +41,7 @@ Este diretório concentra toda a documentação técnica, relatórios de benchma
 | 05 | [05_ESTUDO_MUNDO_FECHADO_E_DETECCAO_OOD.md](02_engenharia_de_dados_e_modelos/05_ESTUDO_MUNDO_FECHADO_E_DETECCAO_OOD.md) | Estudo de vulnerabilidade OOD (não-cana) e estratégias de mitigação (pré-filtro ExG, 12ª classe e thresholding). |
 | 06 | [06_ESTUDO_COMPARATIVO_VERSOES_MOBILENET_E_VIABILIDADE_ESP32S3.md](02_engenharia_de_dados_e_modelos/06_ESTUDO_COMPARATIVO_VERSOES_MOBILENET_E_VIABILIDADE_ESP32S3.md) | Estudo comparativo das versões da MobileNet (V1–V4, esclarecimento "V5") e análise de viabilidade no ESP32-S3. |
 | 07 | [07_ANALISE_COMPARATIVA_TREINAMENTOS_V07_A_V10.md](02_engenharia_de_dados_e_modelos/07_ANALISE_COMPARATIVA_TREINAMENTOS_V07_A_V10.md) | Análise comparativa consolidada dos treinamentos `v07` a `v10` (métricas Float32/Int8, recall por classe e co-design). |
+| 09 | [09_AVALIACAO_ESTRATEGIA_V11_E_OPORTUNIDADES_DE_MELHORIA.md](02_engenharia_de_dados_e_modelos/09_AVALIACAO_ESTRATEGIA_V11_E_OPORTUNIDADES_DE_MELHORIA.md) | Auditoria da estratégia `v11`, diagnóstico do `D2-B1`/`AUROC OOD` e roadmap priorizado `v12`. |
 
 ---
 
