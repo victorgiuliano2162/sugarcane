@@ -101,7 +101,7 @@ static void init_temp_sensor() {
 }
 
 static float get_chip_temperature() {
-    float temp = 48.5f;
+    float temp = 0.0f;
     if (s_temp_sensor) {
         temperature_sensor_get_celsius(s_temp_sensor, &temp);
     }
