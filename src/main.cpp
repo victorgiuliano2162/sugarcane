@@ -44,6 +44,8 @@ static float s_last_fps = 0.0f;
 static SemaphoreHandle_t s_csv_mutex = NULL;
 static const char* CSV_LOG_PATH = "/storage/inspections.csv";
 static volatile bool s_benchmark_mode = false;
+static volatile bool s_pipeline_busy = false;
+static const uint32_t kTelemetryIntervalMs = 5000;
 
 void set_benchmark_mode(bool enabled) {
     s_benchmark_mode = enabled;
@@ -203,17 +205,14 @@ void decode_task(void* pvParameters) {
 // Task 2: Inferência TensorFlow Lite Micro (Core 1 + Fork-Join Dual-Core)
 // ==============================================================
 void inference_task(void* pvParameters) {
-    // ------------------------------------------------------------------------
-    // [IMPLEMENTAÇÃO: ATIVAÇÃO DO WORKER DUAL-CORE DO ESP-NN (v08)]
-    // Chamado a partir do Core 1 (onde roda a inference_task) para que o
-    // esp-nn crie a task auxiliar 'esp_nn_worker' fixada no Core 0.
-    // ------------------------------------------------------------------------
+    // Chamado a partir do Core 1 para que o esp-nn crie 'esp_nn_worker' fixado no Core 0
     classifier_enable_dual_core();
 
     DecodedJob job;
     while (true) {
         if (xQueueReceive(decoded_queue, &job, portMAX_DELAY)) {
             if (job.decode_ok) {
+                s_pipeline_busy = true;
                 float temp = get_chip_temperature();
                 bool run_ok = false;
                 if (classifier_lock(10000)) {
@@ -233,6 +232,7 @@ void inference_task(void* pvParameters) {
                 } else {
                     xQueueSend(free_tensor_queue, &job.tensor_buf, portMAX_DELAY);
                 }
+                s_pipeline_busy = false;
 
                 if (!run_ok) {
                     web_server_send_ws_text(job.ws_fd, "{\"status\":\"erro\",\"mensagem\":\"Falha ou troca de modelo durante inferencia\"}");
@@ -291,14 +291,19 @@ void inference_task(void* pvParameters) {
 }
 
 // ==============================================================
-// Task 3: Telemetria Periódica Assíncrona (Core 0 - Baixa Prioridade)
+// Task 3: Telemetria Oportunista Assíncrona (Core 0 - Prioridade 1)
+// Executa apenas quando há folga no Core 0 e o pipeline de IA está ocioso.
 // ==============================================================
 void telemetry_task(void* pvParameters) {
     char json_buf[384];
     while (true) {
-        vTaskDelay(pdMS_TO_TICKS(1000)); // 1 Hz
+        vTaskDelay(pdMS_TO_TICKS(kTelemetryIntervalMs));
 
-        if (!web_server_has_ws_clients()) {
+        if (!web_server_has_ws_clients() || s_benchmark_mode || s_pipeline_busy) {
+            continue;
+        }
+        if ((inference_queue && uxQueueMessagesWaiting(inference_queue) > 0) ||
+            (decoded_queue && uxQueueMessagesWaiting(decoded_queue) > 0)) {
             continue;
         }
 
@@ -359,14 +364,16 @@ extern "C" void app_main() {
             xQueueSend(free_tensor_queue, &buf, portMAX_DELAY);
         }
 
+
+        //TODO revisar pinned core task
         // Core 0: Descompressão JPEG (Prioridade 5)
         xTaskCreatePinnedToCore(decode_task, "decode_task", 8192, NULL, 5, NULL, 0);
 
         // Core 1: Rede Neural TFLite Micro (Prioridade 5)
         xTaskCreatePinnedToCore(inference_task, "inference_task", 8192, NULL, 5, NULL, 1);
 
-        // Core 0: Telemetria Periódica (Prioridade 2 - Baixa prioridade)
-        xTaskCreatePinnedToCore(telemetry_task, "telemetry_task", 4096, NULL, 2, NULL, 0);
+        // Core 0: Telemetria Oportunista (Prioridade 1 - só roda quando ocioso)
+        xTaskCreatePinnedToCore(telemetry_task, "telemetry_task", 4096, NULL, 1, NULL, 0);
 
         web_server_start();
         ESP_LOGI(TAG, "Pipeline assincrono Dual-Core com Dashboard Web e Telemetria iniciado com sucesso!");

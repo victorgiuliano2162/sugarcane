@@ -1,4 +1,5 @@
 #include "image_processor.h"
+#include "image_math.h"
 #include "tflite_classifier.h"
 #include <cstring>
 #include <cstdlib>
@@ -92,14 +93,9 @@ static void finalize_box_average_to_tensor(int8_t* target_tensor) {
         uint16_t c = s_box_acc[k].count;
         int index = k * CHANNELS;
         if (c > 0) {
-            uint16_t half_c = c >> 1;
-            uint8_t r = (uint8_t)(((uint32_t)s_box_acc[k].sum_r + half_c) / c);
-            uint8_t g = (uint8_t)(((uint32_t)s_box_acc[k].sum_g + half_c) / c);
-            uint8_t b = (uint8_t)(((uint32_t)s_box_acc[k].sum_b + half_c) / c);
-
-            target_tensor[index + 0] = (int8_t)((int)r - 128);
-            target_tensor[index + 1] = (int8_t)((int)g - 128);
-            target_tensor[index + 2] = (int8_t)((int)b - 128);
+            target_tensor[index + 0] = quantize_box_channel(s_box_acc[k].sum_r, c);
+            target_tensor[index + 1] = quantize_box_channel(s_box_acc[k].sum_g, c);
+            target_tensor[index + 2] = quantize_box_channel(s_box_acc[k].sum_b, c);
         } else {
             has_empty = true;
             target_tensor[index + 0] = -128;

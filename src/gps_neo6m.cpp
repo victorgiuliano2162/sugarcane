@@ -143,7 +143,7 @@ void gps_neo6m_init() {
     uart_set_pin(GPS_UART_NUM, CONFIG_SUGARCANE_GPS_UART_TX_GPIO, CONFIG_SUGARCANE_GPS_UART_RX_GPIO,
                  UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
 
-    xTaskCreatePinnedToCore(gps_task, "gps_task", 3072, NULL, 2, NULL, 0);
+    xTaskCreatePinnedToCore(gps_task, "gps_task", 3072, NULL, 1, NULL, 0);
     ESP_LOGI(TAG, "Receptor GPS NEO-6M inicializado (UART%d, RX=%d, TX=%d, %d bps).",
              (int)GPS_UART_NUM, CONFIG_SUGARCANE_GPS_UART_RX_GPIO, CONFIG_SUGARCANE_GPS_UART_TX_GPIO, GPS_UART_BAUD);
 }

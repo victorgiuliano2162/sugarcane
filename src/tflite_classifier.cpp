@@ -40,7 +40,7 @@ static const tflite::Model* model = nullptr;
 // Armazenamento alinhado para recriação segura via placement-new durante hot-swap
 alignas(16) static uint8_t s_interpreter_storage[sizeof(tflite::MicroInterpreter)];
 static tflite::MicroInterpreter* interpreter = nullptr;
-static tflite::MicroMutableOpResolver<6> s_resolver;
+static tflite::MicroMutableOpResolver<7> s_resolver;
 static bool s_resolver_ready = false;
 
 static TfLiteTensor* input_tensor = nullptr;
@@ -263,6 +263,7 @@ bool classifier_init() {
         s_resolver.AddMean();
         s_resolver.AddFullyConnected();
         s_resolver.AddSoftmax();
+        s_resolver.AddMaxPool2D();
         s_resolver_ready = true;
     }
 
