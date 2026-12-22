@@ -53,4 +53,4 @@
 
 1. **Paralelismo Real Comprovado:** O tempo total para processar 550 fotos de alta resolução caiu de **14.53 min** para **9.58 min**, com ganho de velocidade de **34.0%**.
 2. **Eficiência de Memória na PSRAM:** O pool de Double Buffering alocou 300 KB na Octal PSRAM sem nenhum pico de memória ou fragmentação ao longo de todo o lote.
-3. **Planilha Completa:** Os dados individuais estão disponíveis em [model_inference_tests/resultado_inferencia_dualcore.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/02_pipeline_dual_core_v07_550.csv).
+3. **Planilha Completa:** Os dados individuais estão disponíveis em [model_inference_tests/resultado_inferencia_dualcore.csv](dados/02_pipeline_dual_core_v07_550.csv).

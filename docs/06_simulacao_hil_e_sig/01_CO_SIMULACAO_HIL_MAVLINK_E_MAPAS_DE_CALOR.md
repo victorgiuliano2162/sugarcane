@@ -101,7 +101,7 @@ A missão cobriu uma grade de 5 linhas por 11 colunas ($1.000\text{ metros}$ de 
 | **Inferência TFLite SIMD INT8** | **283,3 ± 0,5 ms** | < 300 ms | Ultra consistente |
 | **Latência Média de Parada (*Cycle Time*)** | **1.130,1 ± 44,6 ms** | **< 1.850 ms** | **38,9% abaixo do teto** |
 
-> **Nota de Transparência Experimental:** A missão de 55 waypoints injeta um conjunto sintético de 9 imagens representativas repetidas em grade espacial para estressar o enlace MAVLink/WebSocket e a cadência on-chip. A taxa de acerto bruta registrada em [`missao_hil_georreferenciada.csv`](file:///home/victor/projects/sugarcane/docs/06_simulacao_hil_e_sig/mapas_e_dados/missao_hil_georreferenciada.csv) foi **`34/55` (`61,82%`)**, impactada pela inclusão repetida de `Pokkah Boeng001.jpg` (arquivo com colisão MD5 expurgado do treino limpo `v08`), com **`55/55` (`100%`) de concordância** com as predições do `v08` no Teste 7. Os tempos on-chip (`94,2 ms` dec, `283,3 ms` inf, `1.130,1 ms` ciclo) e a entrega WS (`55/55`) são integralmente reais no ESP32-S3 (`v08`).
+> **Nota de Transparência Experimental:** A missão de 55 waypoints injeta um conjunto sintético de 9 imagens representativas repetidas em grade espacial para estressar o enlace MAVLink/WebSocket e a cadência on-chip. A taxa de acerto bruta registrada em [`missao_hil_georreferenciada.csv`](mapas_e_dados/missao_hil_georreferenciada.csv) foi **`34/55` (`61,82%`)**, impactada pela inclusão repetida de `Pokkah Boeng001.jpg` (arquivo com colisão MD5 expurgado do treino limpo `v08`), com **`55/55` (`100%`) de concordância** com as predições do `v08` no Teste 7. Os tempos on-chip (`94,2 ms` dec, `283,3 ms` inf, `1.130,1 ms` ciclo) e a entrega WS (`55/55`) são integralmente reais no ESP32-S3 (`v08`).
 
 ### Projeção Operacional de Bateria
 Com base no ciclo médio de **1,13 segundo por ponto**:
@@ -115,12 +115,12 @@ Com base no ciclo médio de **1,13 segundo por ponto**:
 A execução da ferramenta `scripts/generate_infestation_heatmaps.py` processou os registros do voo e gerou três classes de artefatos fitossanitários:
 
 ### 5.1. Camada Vetorial GeoJSON (RFC 7946 / EPSG:4326)
-- **Arquivo:** [`docs/heatmaps/infestacao_talhao.geojson`](file:///home/victor/projects/sugarcane/docs/06_simulacao_hil_e_sig/mapas_e_dados/infestacao_talhao.geojson)
+- **Arquivo:** [`docs/heatmaps/infestacao_talhao.geojson`](mapas_e_dados/infestacao_talhao.geojson)
 - **Estrutura:** `FeatureCollection` contendo 55 pontos com coordenadas geodésicas tridimensionais `[lon, lat, alt]` e metadados completos em cada elemento (`waypoint_id`, `classe_predita`, `classe_real`, `confianca`, `severidade_risco`, `tempo_decodificacao_ms`, `tempo_inferencia_ms`, `cor_hex`, `alerta_critico`).
 - **Compatibilidade:** Abre nativamente no **QGIS**, **ArcGIS Pro** e **Google Earth Pro**.
 
 ### 5.2. Dashboard Web GIS Interativo (Leaflet / Folium)
-- **Arquivo:** [`docs/heatmaps/mapa_calor_interativo.html`](file:///home/victor/projects/sugarcane/docs/06_simulacao_hil_e_sig/mapas_e_dados/mapa_calor_interativo.html)
+- **Arquivo:** [`docs/heatmaps/mapa_calor_interativo.html`](mapas_e_dados/mapa_calor_interativo.html)
 - **Recursos Interativos:**
   - Alternância de mapas-base (Satélite de Alta Resolução Esri e OpenStreetMap);
   - Polígono georreferenciado delimitando o talhão com transparência translúcida;
@@ -134,13 +134,13 @@ A execução da ferramenta `scripts/generate_infestation_heatmaps.py` processou 
   - Legenda flutuante com código visual de cores e criticidade.
 
 ### 5.3. Painéis Cartográficos Estáticos de Alta Resolução (Matplotlib PNG)
-- **Painel Geral 2D:** [`docs/heatmaps/mapa_infestacao_talhao_2d.png`](file:///home/victor/projects/sugarcane/docs/06_simulacao_hil_e_sig/mapas_e_dados/mapa_infestacao_talhao_2d.png)
+- **Painel Geral 2D:** [`docs/heatmaps/mapa_infestacao_talhao_2d.png`](mapas_e_dados/mapa_infestacao_talhao_2d.png)
   - *(a) Levantamento Fitossanitário Amostral:* Disposição dos 55 waypoints com linhas de voo e códigos de cores por patologia;
   - *(b) Mapa de Calor Contínuo (KDE 2D):* Superfície contínua de risco com contornos das reboleiras de Carvão e Ferrugem;
   - *(c) Perfil de Latência por Ponto:* Gráfico de barras empilhadas decompondo Estabilização (504 ms) + Decodificação (94 ms) + Inferência (283 ms) frente ao limite operacional de 1.000 ms;
   - *(d) Frequência de Diagnósticos:* Histograma das classes identificadas pelo ESP32-S3.
-- **Foco Epidêmico - Carvão:** [`docs/heatmaps/mapa_foco_carvao_smut.png`](file:///home/victor/projects/sugarcane/docs/06_simulacao_hil_e_sig/mapas_e_dados/mapa_foco_carvao_smut.png)
-- **Foco Epidêmico - Ferrugem Marrom:** [`docs/heatmaps/mapa_foco_ferrugem_brownrust.png`](file:///home/victor/projects/sugarcane/docs/06_simulacao_hil_e_sig/mapas_e_dados/mapa_foco_ferrugem_brownrust.png)
+- **Foco Epidêmico - Carvão:** [`docs/heatmaps/mapa_foco_carvao_smut.png`](mapas_e_dados/mapa_foco_carvao_smut.png)
+- **Foco Epidêmico - Ferrugem Marrom:** [`docs/heatmaps/mapa_foco_ferrugem_brownrust.png`](mapas_e_dados/mapa_foco_ferrugem_brownrust.png)
 
 ---
 
@@ -162,7 +162,7 @@ Para executar uma nova missão HIL contra o ESP32-S3:
 ### 6.3. Abertura e Visualização no QGIS
 1. Abra o QGIS (versão 3.x ou superior);
 2. Vá em `Camada` -> `Adicionar Camada` -> `Adicionar Camada Vetorial...`;
-3. Selecione o arquivo [`docs/heatmaps/infestacao_talhao.geojson`](file:///home/victor/projects/sugarcane/docs/06_simulacao_hil_e_sig/mapas_e_dados/infestacao_talhao.geojson);
+3. Selecione o arquivo [`docs/heatmaps/infestacao_talhao.geojson`](mapas_e_dados/infestacao_talhao.geojson);
 4. Em `Propriedades da Camada` -> `Simbologia`:
    - Escolha o renderizador **Categorizado**;
    - Selecione a coluna `classe_predita` como valor;

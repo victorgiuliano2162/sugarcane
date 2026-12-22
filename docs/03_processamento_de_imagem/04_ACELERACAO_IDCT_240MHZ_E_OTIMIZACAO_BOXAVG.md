@@ -58,8 +58,8 @@ Para superar o gargalo de ~1.123 ms na decodificação e potencializar ainda mai
   ```
   O ESP32-S3 estava operando a 160 MHz por configuração padrão conservadora do ESP-IDF.
 - **Implementação:**
-  - Habilitado `CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y` e `CONFIG_ESP32S3_DEFAULT_CPU_FREQ_240=y` em [`sdkconfig.defaults`](file:///home/victor/projects/sugarcane/sdkconfig.defaults) e [`sdkconfig.esp32-s3-devkitm-1`](file:///home/victor/projects/sugarcane/sdkconfig.esp32-s3-devkitm-1).
-  - Adicionado `board_build.f_cpu = 240000000L` no [`platformio.ini`](file:///home/victor/projects/sugarcane/platformio.ini).
+  - Habilitado `CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y` e `CONFIG_ESP32S3_DEFAULT_CPU_FREQ_240=y` em [`sdkconfig.defaults`](../../sdkconfig.defaults) e [`sdkconfig.esp32-s3-devkitm-1`](../../sdkconfig.esp32-s3-devkitm-1).
+  - Adicionado `board_build.f_cpu = 240000000L` no [`platformio.ini`](../../platformio.ini).
 - **Resultado:**
   - Ambos os núcleos Xtensa LX7 passaram a operar a **240 MHz (+50% de throughput de instrução por segundo)**.
 
@@ -93,9 +93,9 @@ Para superar o gargalo de ~1.123 ms na decodificação e potencializar ainda mai
 
 ### 3.3. Opção D: Otimização do Callback `JPEGDraw` e Normalização BoxAvg
 - **Ajuste de Margem Real (`iWidthUsed`):**
-  Em [`src/image_processor.cpp`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L230-L265), substituímos o uso incondicional de `iWidth` por `iWidthUsed`, eliminando o processamento de colunas de padding de alinhamento MCU além da borda direita da imagem.
+  Em [`src/image_processor.cpp`](../../src/image_processor.cpp#L230-L265), substituímos o uso incondicional de `iWidth` por `iWidthUsed`, eliminando o processamento de colunas de padding de alinhamento MCU além da borda direita da imagem.
 - **Normalização Direta e Limpeza do Loop:**
-  Em [`finalize_box_average_to_tensor()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L75-L95), o cálculo de arredondamento `(soma + c/2) / c` e o deslocamento de quantização $(-128)$ foram vetorizados e limpos, inicializando pixels sem amostra diretamente em zero neutro quantizado ($-128$).
+  Em [`finalize_box_average_to_tensor()`](../../src/image_processor.cpp#L75-L95), o cálculo de arredondamento `(soma + c/2) / c` e o deslocamento de quantização $(-128)$ foram vetorizados e limpos, inicializando pixels sem amostra diretamente em zero neutro quantizado ($-128$).
 
 ---
 
@@ -103,19 +103,19 @@ Para superar o gargalo de ~1.123 ms na decodificação e potencializar ainda mai
 
 | Arquivo | Modificação Realizada |
 | :--- | :--- |
-| **[`platformio.ini`](file:///home/victor/projects/sugarcane/platformio.ini#L16-L20)** | Adicionado parâmetro `board_build.f_cpu = 240000000L`. |
-| **[`sdkconfig.defaults`](file:///home/victor/projects/sugarcane/sdkconfig.defaults#L13-L18)** | Habilitada frequência padrão de 240 MHz (`CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y`). |
-| **[`sdkconfig.esp32-s3-devkitm-1`](file:///home/victor/projects/sugarcane/sdkconfig.esp32-s3-devkitm-1#L2057-L2065)** | Atualizados os valores do Kconfig do build para 240 MHz. |
-| **[`src/image_processor.cpp`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L10-L15)** | Declaradas as variáveis globais de resolução efetiva `effective_w` e `effective_h`. |
-| **[`src/image_processor.cpp`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L230-L285)** | Integrado o seletor adaptativo de escala IDCT (`JPEG_SCALE_QUARTER` / `JPEG_SCALE_HALF`) e o callback com `iWidthUsed`. |
-| **[`src/image_processor.cpp`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L75-L95)** | Otimizada a rotina de finalização `finalize_box_average_to_tensor()`. |
-| **[`model_inference_tests/run_evaluation_espnn_sram.py`](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_espnn_sram.py)** | Adicionada resiliência industrial de reconexão automática com retry transparente no WebSocket. |
+| **[`platformio.ini`](../../platformio.ini#L16-L20)** | Adicionado parâmetro `board_build.f_cpu = 240000000L`. |
+| **[`sdkconfig.defaults`](../../sdkconfig.defaults#L13-L18)** | Habilitada frequência padrão de 240 MHz (`CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y`). |
+| **[`sdkconfig.esp32-s3-devkitm-1`](../../sdkconfig.esp32-s3-devkitm-1#L2057-L2065)** | Atualizados os valores do Kconfig do build para 240 MHz. |
+| **[`src/image_processor.cpp`](../../src/image_processor.cpp#L10-L15)** | Declaradas as variáveis globais de resolução efetiva `effective_w` e `effective_h`. |
+| **[`src/image_processor.cpp`](../../src/image_processor.cpp#L230-L285)** | Integrado o seletor adaptativo de escala IDCT (`JPEG_SCALE_QUARTER` / `JPEG_SCALE_HALF`) e o callback com `iWidthUsed`. |
+| **[`src/image_processor.cpp`](../../src/image_processor.cpp#L75-L95)** | Otimizada a rotina de finalização `finalize_box_average_to_tensor()`. |
+| **[`model_inference_tests/run_evaluation_espnn_sram.py`](../../model_inference_tests/run_evaluation_espnn_sram.py)** | Adicionada resiliência industrial de reconexão automática com retry transparente no WebSocket. |
 
 ---
 
 ## 5. Resultados Empíricos Medidos no Hardware ESP32-S3 (550 Imagens)
 
-O teste completo sobre as 550 fotos brutas do dataset foi executado em `07/11 18:19` e registrado em [`docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv) e consolidado no [`docs/05_testes_de_desempenho/03_BENCHMARK_SRAM_FORK_JOIN_240MHZ_BRUTO_550.md`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/03_BENCHMARK_SRAM_FORK_JOIN_240MHZ_BRUTO_550.md) *(nota histórica: nesta medição a partição LittleFS ainda retinha o binário `v07`, explicando a acurácia de `83,09%` e `smut 4,0%`, antes do `uploadfs` do `v08` na Fase 1)*:
+O teste completo sobre as 550 fotos brutas do dataset foi executado em `07/11 18:19` e registrado em [`docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv`](../05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv) e consolidado no [`docs/05_testes_de_desempenho/03_BENCHMARK_SRAM_FORK_JOIN_240MHZ_BRUTO_550.md`](../05_testes_de_desempenho/03_BENCHMARK_SRAM_FORK_JOIN_240MHZ_BRUTO_550.md) *(nota histórica: nesta medição a partição LittleFS ainda retinha o binário `v07`, explicando a acurácia de `83,09%` e `smut 4,0%`, antes do `uploadfs` do `v08` na Fase 1)*:
 
 | Métrica no Hardware ESP32-S3 | Fase 1: Baseline Single-Core | Fase 2: Pipeline Dual-Core PSRAM | Fase 3: SRAM + Fork-Join (160 MHz) | **Fase 4: 240 MHz + IDCT 1/4 + BoxAvg (CONCLUÍDO)** | Ganho vs Original |
 | :--- | :---: | :---: | :---: | :---: | :---: |

@@ -89,15 +89,25 @@ def fig1_hardware_evolution():
 
     ax2 = ax1.twinx()
     ax2.spines["top"].set_visible(False)
-    ax2.plot(x, accs, color=ORANGE, marker="o", linewidth=2.0, markersize=6, label="Acurácia (%)")
+    # Conecta apenas a série controlada N=550 (T1 -> T2 -> T5 -> T6); T7 e T8 são lotes distintos do mesmo firmware v08
+    ax2.plot(x[:4], accs[:4], color=ORANGE, marker="o", linewidth=2.0, markersize=6, label="Acurácia N=550 (evolução T1–T6)")
+    ax2.scatter(x[4:], accs[4:], color=ORANGE, marker="D", s=48, edgecolor=RED, linewidth=0.9, zorder=5, label="Acurácia (outros lotes v08)")
+    ax1.axvline(3.5, color="#666666", linestyle=":", linewidth=1.3)
+    ax1.text(4.5, 1980, "Mesmo firmware v08\n(lotes/escopos distintos)", ha="center", va="top", fontsize=7.0, color="#4A5568",
+             bbox={"boxstyle": "round,pad=0.2", "fc": "white", "ec": "#CBD5E0", "alpha": 0.9})
     for i, a in enumerate(accs):
-        ax2.text(i, a + 1.4, f"{a:.1f}%", ha="center", va="bottom", fontsize=7.5, color=RED, fontweight="bold")
+        y_off = 1.6 if i >= 2 else 1.8
+        ax2.text(
+            i, a + y_off, f"{a:.1f}%", ha="center", va="bottom", fontsize=7.3, color=RED, fontweight="bold",
+            bbox={"boxstyle": "round,pad=0.14", "fc": "white", "ec": "none", "alpha": 0.88},
+            zorder=6,
+        )
     ax2.set_ylabel("Acurácia Global (%)", color=RED)
     ax2.set_ylim(65, 100)
 
     lines1, labels1 = ax1.get_legend_handles_labels()
     lines2, labels2 = ax2.get_legend_handles_labels()
-    ax1.legend(lines1 + lines2, labels1 + labels2, loc="upper right", frameon=True, framealpha=0.9)
+    ax1.legend(lines1 + lines2, labels1 + labels2, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2, frameon=True, framealpha=0.95, fontsize=7.6)
     ax1.set_title("Evolução da Latência On-Chip e Acurácia no Hardware ESP32-S3 (Testes 1 a 8)", pad=10)
 
     plt.tight_layout()
@@ -201,9 +211,9 @@ def fig3_class_recovery_md5():
     ax.invert_yaxis()
     ax.set_xlim(0, 118)
     ax.set_xlabel("Sensibilidade / Acurácia por Classe no ESP32-S3 (%)")
-    ax.set_title("Impacto da Auditoria MD5 e do Modo 7 por Classe Fitossanitária (N=50/classe)")
+    ax.set_title("Efeito Combinado: v07 Modo 0 (Bruto) vs. v08 Modo 7 (Limpo MD5, N=50/classe)")
     ax.grid(axis="x", linestyle="--", alpha=0.35)
-    ax.legend(loc="lower right", frameon=True, framealpha=0.92)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2, frameon=True, framealpha=0.95)
 
     plt.tight_layout()
     plt.savefig(os.path.join(OUT_DIR, "fig3_class_recovery_md5.pdf"))

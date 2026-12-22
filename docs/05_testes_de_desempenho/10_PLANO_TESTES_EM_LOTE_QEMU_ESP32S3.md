@@ -3,14 +3,14 @@
 **Status:** 🟡 **Em Planejamento (Aguardando Decisões do Usuário)**  
 **Data:** 2026-12-03  
 **Hardware Alvo Emulado:** Espressif ESP32-S3 N16R8 (Xtensa LX7 Dual-Core, 16 MB Flash, 8 MB PSRAM, partição LittleFS `/storage` de 10 MB)  
-**Referências do Repositório:** [platformio.ini](file:///home/victor/projects/sugarcane/platformio.ini) · [partitions.csv](file:///home/victor/projects/sugarcane/partitions.csv) · [sdkconfig.defaults](file:///home/victor/projects/sugarcane/sdkconfig.defaults) · [main.cpp](file:///home/victor/projects/sugarcane/src/main.cpp) · [tflite_classifier.cpp](file:///home/victor/projects/sugarcane/src/tflite_classifier.cpp) · [run_evaluation_v11_multi_dataset.py](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_v11_multi_dataset.py)
+**Referências do Repositório:** [platformio.ini](../../platformio.ini) · [partitions.csv](../../partitions.csv) · [sdkconfig.defaults](../../sdkconfig.defaults) · [main.cpp](../../src/main.cpp) · [tflite_classifier.cpp](../../src/tflite_classifier.cpp) · [run_evaluation_v11_multi_dataset.py](../../model_inference_tests/run_evaluation_v11_multi_dataset.py)
 
 ---
 
 ## 1. Diagnóstico do Cenário Atual
 
-* **Firmware e Build:** Projeto baseado em ESP-IDF gerenciado via PlatformIO ([platformio.ini](file:///home/victor/projects/sugarcane/platformio.ini)), configurado para ESP32-S3 N16R8 com tabela de partições customizada ([partitions.csv](file:///home/victor/projects/sugarcane/partitions.csv)) contendo `factory` (4 MB) e `storage` LittleFS (10 MB).
-* **Infraestrutura de Teste Existente:** O firmware já suporta *hot-swap* de modelos `.tflite` via comando WebSocket `select_model` ([tflite_classifier.cpp](file:///home/victor/projects/sugarcane/src/tflite_classifier.cpp)) e telemetria detalhada de memória (`arena_used_bytes`, *scratch buffers* em SRAM, `sram_min_free_bytes`, `psram_free_bytes`). O orquestrador [run_evaluation_v11_multi_dataset.py](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_v11_multi_dataset.py) já automatiza envio sequencial, `--resume` em CSV e geração de relatórios.
+* **Firmware e Build:** Projeto baseado em ESP-IDF gerenciado via PlatformIO ([platformio.ini](../../platformio.ini)), configurado para ESP32-S3 N16R8 com tabela de partições customizada ([partitions.csv](../../partitions.csv)) contendo `factory` (4 MB) e `storage` LittleFS (10 MB).
+* **Infraestrutura de Teste Existente:** O firmware já suporta *hot-swap* de modelos `.tflite` via comando WebSocket `select_model` ([tflite_classifier.cpp](../../src/tflite_classifier.cpp)) e telemetria detalhada de memória (`arena_used_bytes`, *scratch buffers* em SRAM, `sram_min_free_bytes`, `psram_free_bytes`). O orquestrador [run_evaluation_v11_multi_dataset.py](../../model_inference_tests/run_evaluation_v11_multi_dataset.py) já automatiza envio sequencial, `--resume` em CSV e geração de relatórios.
 * **Ambiente Local:** `pio` e `docker` estão disponíveis na máquina; o binário `qemu-system-xtensa` da Espressif ainda não está instalado.
 
 ---
@@ -32,19 +32,19 @@ O fork da Espressif (`espressif/qemu`, máquina `-M esp32s3`) é um **emulador f
 
 ## 3. Como Fazer o Firmware Atual Rodar no QEMU (Sem Quebrar o Hardware Real)
 
-A abordagem recomendada é criar um **perfil isolado de build** no [platformio.ini](file:///home/victor/projects/sugarcane/platformio.ini) (`[env:esp32s3-qemu]`) com um arquivo dedicado `sdkconfig.qemu` e a diretiva de compilação `-D QEMU_MODE=1`, mantendo o ambiente da placa física (`[env:esp32-s3-devkitm-1]`) 100% intacto.
+A abordagem recomendada é criar um **perfil isolado de build** no [platformio.ini](../../platformio.ini) (`[env:esp32s3-qemu]`) com um arquivo dedicado `sdkconfig.qemu` e a diretiva de compilação `-D QEMU_MODE=1`, mantendo o ambiente da placa física (`[env:esp32-s3-devkitm-1]`) 100% intacto.
 
 ### 3.1. Adaptações Pontuais no Firmware
 
 1. **Rede — Substituir Wi-Fi por `open_eth` (Ethernet Emulada):**
    * O QEMU do ESP32-S3 **não emula Wi-Fi**, mas emula nativamente o controlador **OpenCores Ethernet (`open_eth`)**, com driver oficial no ESP-IDF integrado ao LwIP.
-   * Ao iniciar o QEMU com `-nic user,model=open_eth,hostfwd=tcp::8081-:80`, o servidor HTTP/WebSocket atual ([web_server.cpp](file:///home/victor/projects/sugarcane/src/web_server.cpp)) fica acessível diretamente em `http://127.0.0.1:8081` e `ws://127.0.0.1:8081/ws`.
-   * **Benefício:** Reaproveita quase integralmente os scripts de avaliação existentes ([run_evaluation_v11_multi_dataset.py](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_v11_multi_dataset.py) e [run_silicon_parity_v11.py](file:///home/victor/projects/sugarcane/model_inference_tests/run_silicon_parity_v11.py)), bastando apontar `--host 127.0.0.1:8081`.
+   * Ao iniciar o QEMU com `-nic user,model=open_eth,hostfwd=tcp::8081-:80`, o servidor HTTP/WebSocket atual ([web_server.cpp](../../src/web_server.cpp)) fica acessível diretamente em `http://127.0.0.1:8081` e `ws://127.0.0.1:8081/ws`.
+   * **Benefício:** Reaproveita quase integralmente os scripts de avaliação existentes ([run_evaluation_v11_multi_dataset.py](../../model_inference_tests/run_evaluation_v11_multi_dataset.py) e [run_silicon_parity_v11.py](../../model_inference_tests/run_silicon_parity_v11.py)), bastando apontar `--host 127.0.0.1:8081`.
    * *(Alternativa mais enxuta: um harness CLI via UART/Serial sem LwIP/HTTP, útil se o objetivo for apenas inferência pura sem testar a pilha WebSocket).*
 
 2. **Periféricos Físicos Não Emulados (sob `#ifdef QEMU_MODE`):**
    * **Wi-Fi (`wifi_init_auto()`):** Substituído por inicialização `open_eth` com IP estático ou DHCP do SLIRP do QEMU.
-   * **Sensor Térmico (`init_temp_sensor()`):** Desabilitado em modo QEMU, retornando valor nominal fixo (ex.: `25.0 °C`) para não disparar o *throttling* térmico (`temp > 75.0f`) em [main.cpp](file:///home/victor/projects/sugarcane/src/main.cpp#L281-L284).
+   * **Sensor Térmico (`init_temp_sensor()`):** Desabilitado em modo QEMU, retornando valor nominal fixo (ex.: `25.0 °C`) para não disparar o *throttling* térmico (`temp > 75.0f`) em [main.cpp](../../src/main.cpp#L281-L284).
    * **GPS NEO-6M (`gps_neo6m_init()`) e mDNS:** Desabilitados sob `QEMU_MODE` para evitar tarefas e logs desnecessários.
 
 3. **PSRAM e Kernels `esp-nn` (SIMD/Dual-Core):**
@@ -131,11 +131,11 @@ flowchart TD
 Antes de iniciar qualquer alteração no projeto, precisamos definir estes pontos:
 
 1. **Escopo de Arquiteturas:** Quais modelos/arquiteturas entram no primeiro lote?
-   * *(Ex.: os 6 modelos `v11` em [models/v11/](file:///home/victor/projects/sugarcane/models/v11/), comparativo histórico `v07–v10`, ou novas arquiteturas candidatas — MobileNetV3, EfficientNet-Lite, CNNs customizadas, variantes `v12`?)*
+   * *(Ex.: os 6 modelos `v11` em [models/v11/](../../models/v11/), comparativo histórico `v07–v10`, ou novas arquiteturas candidatas — MobileNetV3, EfficientNet-Lite, CNNs customizadas, variantes `v12`?)*
 2. **Objetivo Principal do Lote:**
    * Triagem técnica (cabe na Arena/SRAM, operadores TFLite suportados, sem *crash*) e/ou avaliação estatística completa em lote (acurácia, F1, paridade, OOD)?
 3. **Ambiente de Execução:** ✅ **Definido:** Validação inicial em **Docker** (Fases 1–5) seguida de implantação e validação em **Kubernetes (`Indexed Job`)** (Fase 6).
 4. **Canal de Comunicação com o Firmware:**
-   * **`open_eth` + WebSocket** *(reaproveita [web_server.cpp](file:///home/victor/projects/sugarcane/src/web_server.cpp) e os scripts Python atuais)* ou **Harness CLI via UART** *(mais leve, sem pilha LwIP/HTTP)*?
+   * **`open_eth` + WebSocket** *(reaproveita [web_server.cpp](../../src/web_server.cpp) e os scripts Python atuais)* ou **Harness CLI via UART** *(mais leve, sem pilha LwIP/HTTP)*?
 5. **Alvo do Cluster Kubernetes (Fase 6):**
    * Validação inicial em cluster local (`k3s` ou `kind`) na própria máquina, ou você já possui um cluster Kubernetes/homelab disponível?

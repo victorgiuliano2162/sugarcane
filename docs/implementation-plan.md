@@ -1,7 +1,7 @@
 # Plano de Implementação — Sugarcane
 
 - **Data:** 2026-11-23
-- **Referência:** [gap-analysis.md](file:///home/victor/projects/sugarcane/docs/gap-analysis.md) (commit `93903d3`)
+- **Referência:** [gap-analysis.md](gap-analysis.md) (commit `93903d3`)
 - **Escopo:** Detalhamento completo da **Fase 1** (`#1` a `#6`) e checklist resumida das **Fases 2 e 3** (`#7` a `#15`).
 
 ---

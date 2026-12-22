@@ -78,4 +78,4 @@
 3. **Concordância Exata (`132/132`) com o Teste 6 (Fase 1):**
    - A acurácia global de **`78.03%` (`103/132`)** reproduziu **`100,00%` (`132/132`)** das predições do Teste 6 para o mesmo subconjunto `--clean --samples 12`, confirmando integridade determinística após a ativação da telemetria assíncrona.
 
-4. **Registro de Rastreabilidade:** Dados brutos exportados em [`06_homologacao_fase2_telemetria_132.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/06_homologacao_fase2_telemetria_132.csv).
+4. **Registro de Rastreabilidade:** Dados brutos exportados em [`06_homologacao_fase2_telemetria_132.csv`](dados/06_homologacao_fase2_telemetria_132.csv).

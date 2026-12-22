@@ -1,6 +1,6 @@
 # Guia de Interpretação dos Gráficos Analíticos — Notebook v09
 **Projeto:** Diagnóstico Fitopatológico em Cana-de-Açúcar no ESP32-S3 (TinyML & Edge AI)  
-**Notebook de Referência:** [notebooks/cane_disease_esp32s3_v09.ipynb](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v09.ipynb)  
+**Notebook de Referência:** [notebooks/cane_disease_esp32s3_v09.ipynb](../../notebooks/cane_disease_esp32s3_v09.ipynb)  
 **Arquiteturas Avaliadas:** MobileNetV2 com $\alpha \in \{0.35, 0.50, 0.75\}$ sob Quantization-Aware Training (QAT Int8).
 
 ---

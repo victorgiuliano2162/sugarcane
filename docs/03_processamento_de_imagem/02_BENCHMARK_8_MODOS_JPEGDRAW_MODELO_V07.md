@@ -4,8 +4,8 @@
 **Motor de Decodificação:** Biblioteca `JPEGDEC` (Caminho de Referência C do ESP32-S3)  
 **Modelo Avaliado:** `data/model_mbnet_int8.tflite` (MobileNetV2 Int8 — `[1, 160, 160, 3]`)  
 **Dataset Avaliado:** 550 imagens (50 amostras $\times$ 11 classes — Total de 4.400 inferências nos 8 métodos)  
-**Planilha de Dados Brutos:** [`docs/03_processamento_de_imagem/dados/01_jpegdraw_8modos_v07_550brutas.csv`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/01_jpegdraw_8modos_v07_550brutas.csv)  
-**Documentação Matemática Detalhada:** [`docs/03_processamento_de_imagem/01_ANALISE_MATEMATICA_JPEGDRAW_COR_E_AMOSTRAGEM.md`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/01_ANALISE_MATEMATICA_JPEGDRAW_COR_E_AMOSTRAGEM.md)
+**Planilha de Dados Brutos:** [`docs/03_processamento_de_imagem/dados/01_jpegdraw_8modos_v07_550brutas.csv`](dados/01_jpegdraw_8modos_v07_550brutas.csv)  
+**Documentação Matemática Detalhada:** [`docs/03_processamento_de_imagem/01_ANALISE_MATEMATICA_JPEGDRAW_COR_E_AMOSTRAGEM.md`](01_ANALISE_MATEMATICA_JPEGDRAW_COR_E_AMOSTRAGEM.md)
 
 ---
 

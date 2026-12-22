@@ -4,7 +4,7 @@
 **Dispositivo Físico:** Espressif ESP32-S3 N16R8 (`192.168.1.94`) — Xtensa LX7 Dual-Core @ 240 MHz, 512 KB SRAM Interna, 8 MB Octal PSRAM @ 80 MHz DDR, 16 MB Flash (LittleFS `/storage` 10 MB)  
 **Volume Avaliado:** `1.200` imagens/modelo × `6` modelos = **`7.200` inferências reais em silício**  
 **Taxonomia `v11` (6 classes):** `BacterialBlights`, `Healthy`, `Mosaic`, `RedRot`, `Rust`, `Yellow`  
-**Documentos Relacionados:** [Plano da Bateria P1](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/07_PLANO_BATERIA_MULTI_DATASET_6MODELOS_V11.md) · [Paridade PC ↔ Silício](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/08_PARIDADE_SILICIO_PC_VS_ESP32S3_V11.md) · [Avaliação Crítica v11](file:///home/victor/projects/sugarcane/docs/02_engenharia_de_dados_e_modelos/09_AVALIACAO_ESTRATEGIA_V11_E_OPORTUNIDADES_DE_MELHORIA.md) · [Script Executor](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_v11_multi_dataset.py)
+**Documentos Relacionados:** [Plano da Bateria P1](07_PLANO_BATERIA_MULTI_DATASET_6MODELOS_V11.md) · [Paridade PC ↔ Silício](08_PARIDADE_SILICIO_PC_VS_ESP32S3_V11.md) · [Avaliação Crítica v11](../02_engenharia_de_dados_e_modelos/09_AVALIACAO_ESTRATEGIA_V11_E_OPORTUNIDADES_DE_MELHORIA.md) · [Script Executor](../../model_inference_tests/run_evaluation_v11_multi_dataset.py)
 
 > [!NOTE]
 > Este documento unifica o resumo executivo da bateria multi-dataset e **preserva na íntegra** todo o conteúdo dos 6 relatórios individuais (`v11_report_01_a035_r192_P1` a `v11_report_06_a075_r224_P1`), organizando os resultados por dimensão analítica para facilitar comparação, leitura e apresentação.
@@ -116,7 +116,7 @@ xychart-beta
 ## 5. Fichas Individuais Preservadas na Íntegra (`v11_report_01` a `v11_report_06`)
 
 ### 5.1. Benchmark Individual ESP32-S3 — MobileNetV2 α=0.35 @ 192×192 (`P1`)
-* **Arquivo CSV:** [v11_01_a035_r192_P1.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/v11_01_a035_r192_P1.csv)
+* **Arquivo CSV:** [v11_01_a035_r192_P1.csv](dados/v11_01_a035_r192_P1.csv)
 * **D1 (Teste Cego):** Top-1 `87.50%` | F1-Macro `87.56%` | ECE `2.42%`
 * **D2-B1 (Cross-Domain 4cls):** Top-1 `21.00%` | F1-Macro `18.77%`
 * **D3 (Archive 5cls):** Top-1 `93.91%` | F1-Macro `93.90%`
@@ -124,7 +124,7 @@ xychart-beta
 * **Latência & Memória:** Inf `404.8±1.0 ms` | Dec `139.5 ms` | Arena `642 KB` | SRAM Mín Livre `54.2 KB` | Worker SRAM Interna `True`
 
 ### 5.2. Benchmark Individual ESP32-S3 — MobileNetV2 α=0.50 @ 192×192 (`P1`)
-* **Arquivo CSV:** [v11_02_a050_r192_P1.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/v11_02_a050_r192_P1.csv)
+* **Arquivo CSV:** [v11_02_a050_r192_P1.csv](dados/v11_02_a050_r192_P1.csv)
 * **D1 (Teste Cego):** Top-1 `87.22%` | F1-Macro `87.23%` | ECE `3.02%`
 * **D2-B1 (Cross-Domain 4cls):** Top-1 `10.25%` | F1-Macro `13.36%`
 * **D3 (Archive 5cls):** Top-1 `88.26%` | F1-Macro `88.55%`
@@ -132,7 +132,7 @@ xychart-beta
 * **Latência & Memória:** Inf `526.2±1.0 ms` | Dec `139.6 ms` | Arena `659 KB` | SRAM Mín Livre `54.2 KB` | Worker SRAM Interna `True`
 
 ### 5.3. Benchmark Individual ESP32-S3 — MobileNetV2 α=0.75 @ 192×192 (`P1`)
-* **Arquivo CSV:** [v11_03_a075_r192_P1.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/v11_03_a075_r192_P1.csv)
+* **Arquivo CSV:** [v11_03_a075_r192_P1.csv](dados/v11_03_a075_r192_P1.csv)
 * **D1 (Teste Cego):** Top-1 `86.67%` | F1-Macro `86.65%` | ECE `2.44%`
 * **D2-B1 (Cross-Domain 4cls):** Top-1 `11.00%` | F1-Macro `9.85%`
 * **D3 (Archive 5cls):** Top-1 `91.74%` | F1-Macro `91.75%`
@@ -140,7 +140,7 @@ xychart-beta
 * **Latência & Memória:** Inf `955.9±0.8 ms` | Dec `139.6 ms` | Arena `1231 KB` | SRAM Mín Livre `54.2 KB` | Worker SRAM Interna `True`
 
 ### 5.4. Benchmark Individual ESP32-S3 — MobileNetV2 α=0.35 @ 224×224 (`P1`)
-* **Arquivo CSV:** [v11_04_a035_r224_P1.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/v11_04_a035_r224_P1.csv)
+* **Arquivo CSV:** [v11_04_a035_r224_P1.csv](dados/v11_04_a035_r224_P1.csv)
 * **D1 (Teste Cego):** Top-1 `90.28%` | F1-Macro `90.34%` | ECE `2.30%`
 * **D2-B1 (Cross-Domain 4cls):** Top-1 `16.50%` | F1-Macro `16.50%`
 * **D3 (Archive 5cls):** Top-1 `94.35%` | F1-Macro `94.51%`
@@ -148,7 +148,7 @@ xychart-beta
 * **Latência & Memória:** Inf `552.4±2.7 ms` | Dec `243.5 ms` | Arena `838 KB` | SRAM Mín Livre `54.2 KB` | Worker SRAM Interna `True`
 
 ### 5.5. Benchmark Individual ESP32-S3 — MobileNetV2 α=0.50 @ 224×224 (`P1`)
-* **Arquivo CSV:** [v11_05_a050_r224_P1.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/v11_05_a050_r224_P1.csv)
+* **Arquivo CSV:** [v11_05_a050_r224_P1.csv](dados/v11_05_a050_r224_P1.csv)
 * **D1 (Teste Cego):** Top-1 `89.44%` | F1-Macro `89.63%` | ECE `2.26%`
 * **D2-B1 (Cross-Domain 4cls):** Top-1 `9.50%` | F1-Macro `12.78%`
 * **D3 (Archive 5cls):** Top-1 `92.61%` | F1-Macro `92.81%`
@@ -156,7 +156,7 @@ xychart-beta
 * **Latência & Memória:** Inf `716.8±0.9 ms` | Dec `243.5 ms` | Arena `867 KB` | SRAM Mín Livre `54.2 KB` | Worker SRAM Interna `True`
 
 ### 5.6. Benchmark Individual ESP32-S3 — MobileNetV2 α=0.75 @ 224×224 (`P1`)
-* **Arquivo CSV:** [v11_06_a075_r224_P1.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/v11_06_a075_r224_P1.csv)
+* **Arquivo CSV:** [v11_06_a075_r224_P1.csv](dados/v11_06_a075_r224_P1.csv)
 * **D1 (Teste Cego):** Top-1 `87.50%` | F1-Macro `87.48%` | ECE `3.74%`
 * **D2-B1 (Cross-Domain 4cls):** Top-1 `14.00%` | F1-Macro `14.23%`
 * **D3 (Archive 5cls):** Top-1 `92.17%` | F1-Macro `92.13%`

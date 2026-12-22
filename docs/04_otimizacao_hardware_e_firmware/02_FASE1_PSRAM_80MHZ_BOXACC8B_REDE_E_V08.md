@@ -3,7 +3,7 @@
 **Data:** 08 de Novembro de 2026  
 **Dispositivo Avaliado:** ESP32-S3 DevKitM-1 (Xtensa Dual-Core LX7 @ 240 MHz, 512 KB SRAM Interna, 8 MB Octal PSRAM @ 80 MHz DDR, 16 MB Flash @ 80 MHz DIO)  
 **Firmware:** Sugarcane Classifier v5.0 (Pipeline Assíncrono Dual-Core + Fork-Join esp-nn + BoxAvg RGB8888 24-bit + PSRAM 80 MHz)  
-**Modelo Gravado:** [`data/model_mbnet_int8.tflite`](file:///home/victor/projects/sugarcane/data/model_mbnet_int8.tflite) (`639.272 bytes` | MD5: `95abc002c2e9c49175c9f5cc69a1a909`)  
+**Modelo Gravado:** [`data/model_mbnet_int8.tflite`](../../data/model_mbnet_int8.tflite) (`639.272 bytes` | MD5: `95abc002c2e9c49175c9f5cc69a1a909`)  
 **Dataset de Teste:** 550 imagens limpas (11 classes $\times$ 50 amostras sem colisão de hash MD5)  
 
 ---
@@ -26,10 +26,10 @@ Este relatório consolida a execução da **Fase 1 do Plano de Ação**, focada 
   ```bash
   pio run -t uploadfs --upload-port /dev/ttyUSB0
   ```
-- O arquivo [`data/model_mbnet_int8.tflite`](file:///home/victor/projects/sugarcane/data/model_mbnet_int8.tflite) (MD5: `95abc002c2e9c49175c9f5cc69a1a909`) foi montado com sucesso em `/storage`, carregando a arquitetura treinada com curadoria criptográfica e interpolação por área.
+- O arquivo [`data/model_mbnet_int8.tflite`](../../data/model_mbnet_int8.tflite) (MD5: `95abc002c2e9c49175c9f5cc69a1a909`) foi montado com sucesso em `/storage`, carregando a arquitetura treinada com curadoria criptográfica e interpolação por área.
 
 ### 2.2. Desativação do Modem Sleep do Wi-Fi (`src/wifi_setup.cpp`)
-- No arquivo [`src/wifi_setup.cpp`](file:///home/victor/projects/sugarcane/src/wifi_setup.cpp#L52-L60), inseriu-se a chamada explícita `esp_wifi_set_ps(WIFI_PS_NONE)` imediatamente após a inicialização do driver:
+- No arquivo [`src/wifi_setup.cpp`](../../src/wifi_setup.cpp#L52-L60), inseriu-se a chamada explícita `esp_wifi_set_ps(WIFI_PS_NONE)` imediatamente após a inicialização do driver:
   ```cpp
   esp_wifi_set_mode(WIFI_MODE_STA);
   esp_wifi_set_config(WIFI_IF_STA, &wifi_config);
@@ -42,7 +42,7 @@ Este relatório consolida a execução da **Fase 1 do Plano de Ação**, focada 
 - **Efeito:** O rádio Wi-Fi opera continuamente ativo (`wifi:pm start, type: 0`), eliminando o *beacon sleep latency* e estabilizando as rajadas de transmissão contínua de JPEGs pesados via WebSocket.
 
 ### 2.3. Resiliência de Sockets no Servidor WebSocket (`src/web_server.cpp`)
-- No arquivo [`src/web_server.cpp`](file:///home/victor/projects/sugarcane/src/web_server.cpp#L38-L51), configurou-se:
+- No arquivo [`src/web_server.cpp`](../../src/web_server.cpp#L38-L51), configurou-se:
   ```cpp
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
   config.max_open_sockets = 7;
@@ -51,7 +51,7 @@ Este relatório consolida a execução da **Fase 1 do Plano de Ação**, focada 
 - **Efeito:** Caso uma sessão WebSocket seja reiniciada por um cliente externo, o servidor HTTP do ESP-IDF descarta imediatamente o socket inativo mais antigo (*Least Recently Used*), evitando travamentos por falta de descritores de arquivo.
 
 ### 2.4. Aceleração da Octal PSRAM para 80 MHz DDR
-- Em [`sdkconfig.defaults`](file:///home/victor/projects/sugarcane/sdkconfig.defaults) e [`sdkconfig.esp32-s3-devkitm-1`](file:///home/victor/projects/sugarcane/sdkconfig.esp32-s3-devkitm-1#L2000-L2005):
+- Em [`sdkconfig.defaults`](../../sdkconfig.defaults) e [`sdkconfig.esp32-s3-devkitm-1`](../../sdkconfig.esp32-s3-devkitm-1#L2000-L2005):
   ```ini
   CONFIG_SPIRAM_SPEED_80M=y
   # CONFIG_SPIRAM_SPEED_40M is not set
@@ -60,7 +60,7 @@ Este relatório consolida a execução da **Fase 1 do Plano de Ação**, focada 
 - **Efeito:** O barramento da Octal PSRAM dobrou a taxa de transferência de dados (DDR a 80 MHz), reduzindo pela metade a latência de acesso aos tensores alocados externamente e buffers de imagem. Confirmado no boot do microcontrolador: `esp_psram: Speed: 80MHz`.
 
 ### 2.5. Otimização do Compilador para Performance (`-O2`)
-- Em [`sdkconfig.defaults`](file:///home/victor/projects/sugarcane/sdkconfig.defaults) e [`sdkconfig.esp32-s3-devkitm-1`](file:///home/victor/projects/sugarcane/sdkconfig.esp32-s3-devkitm-1#L1110-L1118):
+- Em [`sdkconfig.defaults`](../../sdkconfig.defaults) e [`sdkconfig.esp32-s3-devkitm-1`](../../sdkconfig.esp32-s3-devkitm-1#L1110-L1118):
   ```ini
   # CONFIG_COMPILER_OPTIMIZATION_DEBUG is not set
   CONFIG_COMPILER_OPTIMIZATION_PERF=y
@@ -68,7 +68,7 @@ Este relatório consolida a execução da **Fase 1 do Plano de Ação**, focada 
 - **Efeito:** O GCC compila a base inteira em `-O2`, ativando inlining agressivo, otimização de laços e auto-vetorização de instruções vetoriais para o núcleo Xtensa LX7.
 
 ### 2.6. Compactação de `BoxAccumulator` de 16 B para 8 B (`src/image_processor.cpp`)
-- No arquivo [`src/image_processor.cpp`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L27-L35):
+- No arquivo [`src/image_processor.cpp`](../../src/image_processor.cpp#L27-L35):
   ```cpp
   // Estrutura compacta de 8 bytes (64 bits) alinhada para acumulação na Octal PSRAM.
   // Reduz a ocupação de memória de 400 KB para 200 KB (50% de redução), duplicando a densidade
@@ -91,7 +91,7 @@ Este relatório consolida a execução da **Fase 1 do Plano de Ação**, focada 
 
 ## 3. Resultados Experimentais no ESP32-S3 Físico
 
-Executou-se o benchmark automatizado [`run_evaluation_espnn_sram.py`](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_espnn_sram.py) com a flag `--clean`, submetendo as **550 imagens limpas** (sem colisão MD5) do dataset via WebSocket para o microcontrolador a `192.168.1.19`.
+Executou-se o benchmark automatizado [`run_evaluation_espnn_sram.py`](../../model_inference_tests/run_evaluation_espnn_sram.py) com a flag `--clean`, submetendo as **550 imagens limpas** (sem colisão MD5) do dataset via WebSocket para o microcontrolador a `192.168.1.19`.
 
 ### 3.1. Evolução Consolidada de Desempenho
 
@@ -161,6 +161,6 @@ Executou-se o benchmark automatizado [`run_evaluation_espnn_sram.py`](file:///ho
 3. **Resiliência Máxima de Rede:**
    - Com o `WIFI_PS_NONE` e o `lru_purge_enable = true`, o lote completo de 550 imagens executou continuamente durante 5,18 minutos com **zero quedas de conexão, zero retentativas e zero erros de socket**.
 4. **Próximos Passos (Fase 2 do Plano de Ação):**
-   - Adequação do script legado [`scripts/test_inference.py`](file:///home/victor/projects/sugarcane/scripts/test_inference.py).
-   - Servir o cliente web diretamente no microcontrolador via endpoint HTTP `GET /` (antigo `client.html` legado substituído pela SPA Vue 3 em [`frontend/`](file:///home/victor/projects/sugarcane/frontend)).
-   - Atualização das tabelas e figuras no Capítulo 4 da monografia ([`tcc/capitulos/04_resultados_e_discussoes.tex`](file:///home/victor/projects/sugarcane/tcc/capitulos/04_resultados_e_discussoes.tex)).
+   - Adequação do script legado [`scripts/test_inference.py`](../../scripts/test_inference.py).
+   - Servir o cliente web diretamente no microcontrolador via endpoint HTTP `GET /` (antigo `client.html` legado substituído pela SPA Vue 3 em [`frontend/`](../../frontend)).
+   - Atualização das tabelas e figuras no Capítulo 4 da monografia ([`tcc/capitulos/04_resultados_e_discussoes.tex`](../../tcc/capitulos/04_resultados_e_discussoes.tex)).

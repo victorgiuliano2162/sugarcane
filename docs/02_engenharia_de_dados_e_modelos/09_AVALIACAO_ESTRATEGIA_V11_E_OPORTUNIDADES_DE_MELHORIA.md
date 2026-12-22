@@ -3,7 +3,7 @@
 **Projeto:** Diagnóstico Fitopatológico em Cana-de-Açúcar no ESP32-S3 (TinyML & Edge AI)  
 **Hardware Alvo:** ESP32-S3 N16R8 (Xtensa LX7 Dual-Core @ 240 MHz, 16 MB Flash, 8 MB Octal PSRAM @ 80 MHz, 512 KB SRAM interna)  
 **Data:** 2026-11-29  
-**Fontes analisadas:** [cane_disease_esp32s3_v11.ipynb](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v11.ipynb) · [RELATORIO_CONSOLIDADO_V11_6REDES.md](file:///home/victor/projects/sugarcane/models/v11/RELATORIO_CONSOLIDADO_V11_6REDES.md) · [09_BENCHMARK_MULTI_DATASET_6MODELOS_V11.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/09_BENCHMARK_MULTI_DATASET_6MODELOS_V11.md) · [07_PLANO_BATERIA_MULTI_DATASET_6MODELOS_V11.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/07_PLANO_BATERIA_MULTI_DATASET_6MODELOS_V11.md) · CSVs brutos em [`dados/`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/) · [run_evaluation_v11_multi_dataset.py](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_v11_multi_dataset.py)
+**Fontes analisadas:** [cane_disease_esp32s3_v11.ipynb](../../notebooks/cane_disease_esp32s3_v11.ipynb) · [RELATORIO_CONSOLIDADO_V11_6REDES.md](../../models/v11/RELATORIO_CONSOLIDADO_V11_6REDES.md) · [09_BENCHMARK_MULTI_DATASET_6MODELOS_V11.md](../05_testes_de_desempenho/09_BENCHMARK_MULTI_DATASET_6MODELOS_V11.md) · [07_PLANO_BATERIA_MULTI_DATASET_6MODELOS_V11.md](../05_testes_de_desempenho/07_PLANO_BATERIA_MULTI_DATASET_6MODELOS_V11.md) · CSVs brutos em [`dados/`](../05_testes_de_desempenho/dados/) · [run_evaluation_v11_multi_dataset.py](../../model_inference_tests/run_evaluation_v11_multi_dataset.py)
 
 ---
 
@@ -70,7 +70,7 @@ Este documento (i) **audita a estratégia de treino e avaliação da `v11`** (6 
 | L4 | **Um único domínio de treino** (`D1`, Kaggle `akilesh253`, pré-aumentado). | Medido | Sem exposição a câmera/luz/fundo de campo. |
 | L5 | **Validação = mesma distribuição que treino** (split por grupo do `D1`). `EarlyStopping`/`ReduceLROnPlateau` escolhem o *checkpoint* otimizando o domínio de origem. | Código | Não há sinal de robustez na seleção de modelo. |
 | L6 | **Sem classe/mecanismo de rejeição** treinado (OOD só por confiança *a posteriori*). | Código | `AUROC` limitado fora do domínio. |
-| L7 | **Seed única (`42`)** e sem IC. | Código | Diferenças entre redes não são comprováveis (ver [04_ROBUSTEZ_ESTATISTICA_E_SEMENTES_ALEATORIAS.md](file:///home/victor/projects/sugarcane/docs/02_engenharia_de_dados_e_modelos/04_ROBUSTEZ_ESTATISTICA_E_SEMENTES_ALEATORIAS.md)). |
+| L7 | **Seed única (`42`)** e sem IC. | Código | Diferenças entre redes não são comprováveis (ver [04_ROBUSTEZ_ESTATISTICA_E_SEMENTES_ALEATORIAS.md](04_ROBUSTEZ_ESTATISTICA_E_SEMENTES_ALEATORIAS.md)). |
 | L8 | **QAT curto e com `lr` baixo** (`1e-5`, 18–20 épocas, `patience=5`, `start_from_epoch=4`), com quantização por *default* do `tfmot`. | Código | Gap F32→Int8 residual de `-3…-6 pp`. |
 
 ---
@@ -79,7 +79,7 @@ Este documento (i) **audita a estratégia de treino e avaliação da `v11`** (6 
 
 ### 4.1. Gap Float32 → Int8 (maior perda "recuperável")
 
-**[Medido]** — [RELATORIO_CONSOLIDADO_V11_6REDES.md](file:///home/victor/projects/sugarcane/models/v11/RELATORIO_CONSOLIDADO_V11_6REDES.md):
+**[Medido]** — [RELATORIO_CONSOLIDADO_V11_6REDES.md](../../models/v11/RELATORIO_CONSOLIDADO_V11_6REDES.md):
 
 | Rede | Acc F32 | Acc Int8 | Δ | F1 Int8 |
 | :--- | :-: | :-: | :-: | :-: |
@@ -151,7 +151,7 @@ Para 4 classes, o acaso é `25%`: **9,5–16,5% está *abaixo* do acaso**, o que
 5. **O `D3` (mesmos nomes de classe) acerta `94%`**, portanto **não há bug de ordem de rótulos** nem de pré-processamento (ordem alfabética, RGB/BGR, normalização) — o pipeline de inferência está correto. **[Medido]**
 
 > [!WARNING]
-> **A equivalência do bloco `D2-B1` está *assumida*, não *verificada*.** [run_evaluation_v11_multi_dataset.py](file:///home/victor/projects/sugarcane/model_inference_tests/run_evaluation_v11_multi_dataset.py) trata como equivalentes `Healthy Leaves↔Healthy`, `BrownRust↔Rust`, `Viral Disease↔Mosaic` e `Yellow Leaf↔Yellow`. **`BrownRust` (ferrugem-marrom, *Puccinia melanocephala*) e `Rust` do `D1` podem ser patologias/estágios distintos**, e `Viral Disease` é um guarda-chuva de sintomas (mosaico, estria, amarelecimento) mais amplo que `Mosaic`. Parte dos `~84%` de "erro" pode ser **erro de rótulo do protocolo**, não do modelo. **[Hipótese forte — verificar visualmente antes de tomar decisão de dados.]**
+> **A equivalência do bloco `D2-B1` está *assumida*, não *verificada*.** [run_evaluation_v11_multi_dataset.py](../../model_inference_tests/run_evaluation_v11_multi_dataset.py) trata como equivalentes `Healthy Leaves↔Healthy`, `BrownRust↔Rust`, `Viral Disease↔Mosaic` e `Yellow Leaf↔Yellow`. **`BrownRust` (ferrugem-marrom, *Puccinia melanocephala*) e `Rust` do `D1` podem ser patologias/estágios distintos**, e `Viral Disease` é um guarda-chuva de sintomas (mosaico, estria, amarelecimento) mais amplo que `Mosaic`. Parte dos `~84%` de "erro" pode ser **erro de rótulo do protocolo**, não do modelo. **[Hipótese forte — verificar visualmente antes de tomar decisão de dados.]**
 
 ### 5.3. Validade de `D3` (risco de sobreposição com `D1`)
 
@@ -200,15 +200,16 @@ Legenda: **Esforço** (B/M/A), **Ganho esperado** (hipótese), **Custo no firmwa
 | **M9** | **Multi-seed (`≥3`) com IC95%** para as 2 finalistas (`α=0.35 @ 192/224`) | Validade estatística (L7) | M (tempo de GPU) | Decisão final defensável | Nenhum |
 | **M10** | **Aumentar `n` dos blocos de avaliação** (`D1`: `60→≥150`/classe; `D2-B1`: após M0) | Largura do IC | B | IC95% de ±3,4 pp → ±2 pp | Tempo de bancada (~`2×`) |
 | **M11** | **Teste em campo**: fotos reais com a câmera do ESP32 (OV2640 / a usada no projeto) sob luz variada | Validade externa | M | Único teste que reflete o uso real | Nenhum |
+| **M12** | **Visualização por classe (boxplots) e análise de melhores/piores casos (além da média)**: script reutilizável (`scripts/plot_class_distributions_and_extremes.py`) aplicado primeiro aos CSVs `v11` (baseline) e integrado ao treino/teste `v12` — boxplots por classe de $p(y_{\text{true}})$, margem de decisão, entropia, gap F32→INT8 por amostra, latências (`decode_ms`/`inferencia_ms`) e Recall/F1 multi-seed; tabelas de quantis (`Min`, `P5`, `Q1`, `Mediana`, `Q3`, `P95`, `Max`, `IQR`), destaque de `worst-class`, taxa de erros de alta confiança (`conf ≥ 0,80`) e galeria visual Top-K melhores / piores / fronteira | Diagnóstico fino de `Mosaic`/`Yellow`, quantização e superconfiança (`D2-B1`) | B | Torna visíveis caudas de erro, regressões na pior classe e falhas críticas que médias agregadas mascaram | Nenhum (offline / pós-processamento) |
 
 ### 7.1. O que **não** vale a pena (evidência contra)
 
 | Ideia | Evidência contra |
 | :--- | :--- |
-| Aumentar `α` (`0.50`, `0.75`) | `D1` não melhora (`86,7–87,5%` @ 192; `87,5–89,4%` @ 224), `D2-B1` não melhora, quantização perde mais (`-4,5…-6,0 pp`), latência `2,4–3×` maior ([09_BENCHMARK](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/09_BENCHMARK_MULTI_DATASET_6MODELOS_V11.md)). |
+| Aumentar `α` (`0.50`, `0.75`) | `D1` não melhora (`86,7–87,5%` @ 192; `87,5–89,4%` @ 224), `D2-B1` não melhora, quantização perde mais (`-4,5…-6,0 pp`), latência `2,4–3×` maior ([09_BENCHMARK](../05_testes_de_desempenho/09_BENCHMARK_MULTI_DATASET_6MODELOS_V11.md)). |
 | Coletar apenas **mais imagens do mesmo `D1`** | `D1` já tem teto Float32 `~94%` e o shift é de domínio, não de volume. |
 | Trocar de arquitetura **antes** de M0–M4 | Os gargalos medidos (shift, quantização, equivalência de rótulos) independem da arquitetura. |
-| `MobileNetV3`/`EfficientNet-Lite` agora | Risco de operadores não suportados em `MicroMutableOpResolver<6>` ([06_ESTUDO_COMPARATIVO](file:///home/victor/projects/sugarcane/docs/02_engenharia_de_dados_e_modelos/06_ESTUDO_COMPARATIVO_VERSOES_MOBILENET_E_VIABILIDADE_ESP32S3.md)); só reavaliar se M1–M5 saturarem. |
+| `MobileNetV3`/`EfficientNet-Lite` agora | Risco de operadores não suportados em `MicroMutableOpResolver<6>` ([06_ESTUDO_COMPARATIVO](06_ESTUDO_COMPARATIVO_VERSOES_MOBILENET_E_VIABILIDADE_ESP32S3.md)); só reavaliar se M1–M5 saturarem. |
 
 ---
 
@@ -226,15 +227,18 @@ flowchart LR
 
 | Fase | Entregável | Critério de aceite (mensurável) |
 | :-: | :--- | :--- |
-| **F0** | Relatório de auditoria de `D2-B1`/`D3` + novo mapa de classes equivalentes | Nova acurácia `D2-B1` **recalculada** só com classes verificadas; fração de quase-duplicatas `D1×D3` reportada |
-| **F1** | Notebook `v12` com M1 + M3 (apenas as 2 finalistas: `α=0.35 @ 192/224`) | `D2-B1 (verificado)` ↑ ≥ `+10 pp` vs. `v11`; `D1 Int8` ≥ `v11 − 1 pp` |
-| **F2** | Treino multi-domínio (M2) | Acurácia *leave-one-domain-out* `≥ 60%` nas classes equivalentes verificadas |
-| **F3** | M4 + M6 | Gap F32→Int8 ≤ `2 pp`; ECE fora de domínio ≤ `15%` |
-| **F4** | M5 | `AUROC (D1+D2 vs OOD)` ≥ `85%`; `Healthy→doença` em `D2` ≤ `20%` |
-| **F5** | M9 + M11 | Média ± IC95% (`3` seeds); acerto em campo ≥ `75%` |
+| **F0** | Relatório de auditoria de `D2-B1`/`D3` + novo mapa de classes equivalentes + **baseline visual `v11` (`M12`: boxplots por classe e ranking de melhores/piores casos dos CSVs `v11`)** | Nova acurácia `D2-B1` **recalculada** só com classes verificadas; fração de quase-duplicatas `D1×D3` reportada; baseline de quantis (`P5/P50/P95/Min/Max`) e erros `conf ≥ 0,80` gerado |
+| **F1** | Notebook `v12` com M1 + M3 + **M12 nativo** (apenas as 2 finalistas: `α=0.35 @ 192/224`, ou variantes enxutas do [Plano de Aceleração](../04_otimizacao_hardware_e_firmware/05_PLANO_ACELERACAO_INFERENCIA_V11_ESP32S3.md)) | `D2-B1 (verificado)` ↑ ≥ `+10 pp` vs. `v11`; `D1 Int8` ≥ `v11 − 1 pp`; **boxplots por classe + galeria Top-K melhores/piores/fronteira** sem regressão na pior classe (`Mosaic`/`Yellow`) |
+| **F2** | Treino multi-domínio (M2) | Acurácia *leave-one-domain-out* `≥ 60%` nas classes equivalentes verificadas; `worst-group accuracy` reportada além da média |
+| **F3** | M4 + M6 | Gap F32→Int8 ≤ `2 pp` (com boxplot do $\Delta p_i$ por classe e auditoria dos piores *flips* F32→Int8); ECE fora de domínio ≤ `15%` |
+| **F4** | M5 | `AUROC (D1+D2 vs OOD)` ≥ `85%`; `Healthy→doença` em `D2` ≤ `20%`; queda mensurável nos erros de alta confiança (`conf ≥ 0,80`) |
+| **F5** | M9 + M11 | Média ± IC95% + **boxplots por classe entre `3` seeds** (destacando `Min`/`Max` e `worst-class`); acerto em campo ≥ `75%` |
+
+> [!NOTE]
+> **Observabilidade em Silício (CPU e Memória por Task):** A validação embarcada da `v12` em ESP32-S3 incorpora adicionalmente a suite **T6** do [05_PLANO_ACELERACAO_INFERENCIA_V11_ESP32S3.md](../04_otimizacao_hardware_e_firmware/05_PLANO_ACELERACAO_INFERENCIA_V11_ESP32S3.md) (tempo de CPU por task via `RunTimeStats` sob demanda + Stack High-Water Mark + Heap SRAM/PSRAM por task em build de perfilamento `[env:esp32-s3-profile]`), garantindo que nenhuma evolução do modelo ou pipeline introduza contenção de CPU ou regressão de memória por task.
 
 > [!IMPORTANT]
-> **Restrições de hardware preservadas.** M1–M7 e M9–M11 **não alteram o grafo**: `.tflite` com os mesmos 6 operadores, arena `838 KB` e latência `~552 ms` (`α=0.35 @ 224`) inalteradas. Somente M5 acrescenta 1 saída (`NUM_CLASSES=7`), exigindo as atualizações de `LABELS[]` listadas em [08_RASTREABILIDADE_TAXONOMIA_E_IMPACTO_CODIGO_V07_A_V11.md](file:///home/victor/projects/sugarcane/docs/02_engenharia_de_dados_e_modelos/08_RASTREABILIDADE_TAXONOMIA_E_IMPACTO_CODIGO_V07_A_V11.md).
+> **Restrições de hardware preservadas.** M1–M7 e M9–M11 **não alteram o grafo**: `.tflite` com os mesmos 6 operadores, arena `838 KB` e latência `~552 ms` (`α=0.35 @ 224`) inalteradas. Somente M5 acrescenta 1 saída (`NUM_CLASSES=7`), exigindo as atualizações de `LABELS[]` listadas em [08_RASTREABILIDADE_TAXONOMIA_E_IMPACTO_CODIGO_V07_A_V11.md](08_RASTREABILIDADE_TAXONOMIA_E_IMPACTO_CODIGO_V07_A_V11.md).
 
 ---
 
@@ -260,4 +264,4 @@ flowchart LR
 
 ## 11. Reprodução dos Números Deste Documento
 
-Os valores de §4.3, §5.1 e §6 foram recalculados dos CSVs em [`docs/05_testes_de_desempenho/dados/`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/) (colunas `bloco`, `classe_esperada`, `classe_predita`, `confianca`, `entropia_shannon`, `correto_top1`). O `AUROC` foi calculado como a probabilidade de que uma amostra em-distribuição tenha escore maior que uma OOD (estatística de Mann-Whitney, empates = `0,5`), usando `confianca` (ou `-entropia_shannon`) como escore.
+Os valores de §4.3, §5.1 e §6 foram recalculados dos CSVs em [`docs/05_testes_de_desempenho/dados/`](../05_testes_de_desempenho/dados/) (colunas `bloco`, `classe_esperada`, `classe_predita`, `confianca`, `entropia_shannon`, `correto_top1`). O `AUROC` foi calculado como a probabilidade de que uma amostra em-distribuição tenha escore maior que uma OOD (estatística de Mann-Whitney, empates = `0,5`), usando `confianca` (ou `-entropia_shannon`) como escore.

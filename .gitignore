@@ -49,3 +49,5 @@ tcc/**/*.synctex.gz
 .agents
 sdkconfig.local
 sdkconfig.defaults.local
+backups/
+analise-teste/

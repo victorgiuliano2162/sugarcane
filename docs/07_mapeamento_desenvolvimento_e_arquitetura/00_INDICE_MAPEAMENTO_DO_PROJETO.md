@@ -2,7 +2,7 @@
 
 **Repositório:** `sugarcane` (Classificador Embarcado de Doenças da Cana-de-Açúcar no ESP32-S3)  
 **Escopo da Auditoria:** Análise integral do código-fonte (`src/`, `frontend/`, `scripts/`, `model_inference_tests/`, `notebooks/`, `test/`, `.github/`), configurações (`platformio.ini`, `partitions.csv`, `sdkconfig.defaults`), monografia (`tcc/`) e histórico Git completo.  
-**Histórico Auditado:** **74 commits** na branch `master`, de `bee0b70` (`2026-11-06 18:42:08 -0300`) a `130f981` (`2026-11-23`).
+**Histórico Auditado:** **88 commits** na branch `master`, de `bee0b70` (`2026-11-06`) a `952da03` (`2026-12-03`), mais atualizações consolidadas no working tree em `2026-12-18`. *(As seções detalhadas em `01`–`04` cobrem integralmente os 74 commits iniciais; os commits `#75`–`#88` e o estado atual estão resumidos em [05_ESTADO_ATUAL_LACUNAS_E_MATURIDADE.md](05_ESTADO_ATUAL_LACUNAS_E_MATURIDADE.md).)*
 
 ---
 
@@ -14,7 +14,7 @@
 | 02 | [02_VIRADAS_DE_ARQUITETURA_E_DECISOES_TECNICAS.md](02_VIRADAS_DE_ARQUITETURA_E_DECISOES_TECNICAS.md) | **Viradas de arquitetura (ADRs)** | 10 decisões estruturais (problema, causa raiz, solução, impacto antes/depois, trade-offs) e tabela das 6 gerações. |
 | 03 | [03_MAPA_DE_IMPLEMENTACAO_E_MODULOS.md](03_MAPA_DE_IMPLEMENTACAO_E_MODULOS.md) | **Inventário técnico de módulos** | Mapeamento de `src/`, `managed_components/`, `frontend/`, `scripts/`, `notebooks/`, tasks FreeRTOS e mapa de memória. |
 | 04 | [04_PONTOS_DE_EXECUCAO_E_FLUXOS_OPERACIONAIS.md](04_PONTOS_DE_EXECUCAO_E_FLUXOS_OPERACIONAIS.md) | **Entrypoints e fluxos de runtime** | Sequência de boot (`app_main`), diagrama de sequência WS/FreeRTOS, contrato HTTP/WS JSON e comandos de execução. |
-| 05 | [05_ESTADO_ATUAL_LACUNAS_E_MATURIDADE.md](05_ESTADO_ATUAL_LACUNAS_E_MATURIDADE.md) | **Diagnóstico crítico no commit `49d53a8`** | Matriz de maturidade por subsistema, pendências operacionais, inconsistências de código/docs e roadmap. |
+| 05 | [05_ESTADO_ATUAL_LACUNAS_E_MATURIDADE.md](05_ESTADO_ATUAL_LACUNAS_E_MATURIDADE.md) | **Diagnóstico atualizado (`88 commits` + working tree)** | Matriz de maturidade `v11`, evolução `#75–#88`, correções de `2026-12-18`, pendências e roadmap. |
 
 ---
 

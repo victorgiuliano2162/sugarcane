@@ -1,7 +1,7 @@
 # Estudo Comparativo das Versões da MobileNet e Análise de Viabilidade no ESP32-S3
 
 **Projeto:** Diagnóstico Fitopatológico em Cana-de-Açúcar no ESP32-S3 (TinyML & Edge AI)  
-**Notebook de Referência:** [notebooks/cane_disease_esp32s3_v09.ipynb](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v09.ipynb)  
+**Notebook de Referência:** [notebooks/cane_disease_esp32s3_v09.ipynb](../../notebooks/cane_disease_esp32s3_v09.ipynb)  
 **Hardware Alvo:** ESP32-S3 N16R8 (Xtensa LX7 Dual-Core @ 240 MHz, 16 MB Flash, 8 MB Octal PSRAM, 512 KB SRAM interna, coprocessador vetorial PIE SIMD 128-bit)  
 **Framework de Borda:** TensorFlow Lite Micro + Espressif `esp-nn` + LittleFS SPI Flash
 

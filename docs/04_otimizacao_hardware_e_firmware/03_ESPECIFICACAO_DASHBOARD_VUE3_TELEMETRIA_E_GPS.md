@@ -50,7 +50,7 @@ O sistema tem como finalidade fornecer ao operador de campo (via smartphone ou n
 ```
 
 ### 2.1. Algoritmo de Inicialização com Fallback Automático
-O driver de rede ([`src/wifi_setup.cpp`](file:///home/victor/projects/sugarcane/src/wifi_setup.cpp)) deve executar o seguinte fluxo durante a inicialização:
+O driver de rede ([`src/wifi_setup.cpp`](../../src/wifi_setup.cpp)) deve executar o seguinte fluxo durante a inicialização:
 1. **Fase 1 (Tentativa STA):** O ESP32 inicializa em modo `WIFI_MODE_STA` e tenta associar-se ao ponto de acesso configurado no NVS/código por uma janela máxima de **5,0 segundos**.
 2. **Fase 2A (Sucesso STA):**
    * Registra o serviço mDNS no LwIP com o hostname `sugarcane.local`;
@@ -97,7 +97,7 @@ O driver de rede ([`src/wifi_setup.cpp`](file:///home/victor/projects/sugarcane/
    ```
 
 ### 3.3. Cabeçalhos de Resposta HTTP do Servidor Web
-O servidor HTTP do ESP32 ([`src/web_server.cpp`](file:///home/victor/projects/sugarcane/src/web_server.cpp)) intercepta requisições a `/` e `/assets/*`, servindo diretamente o conteúdo `.gz` do LittleFS com os cabeçalhos:
+O servidor HTTP do ESP32 ([`src/web_server.cpp`](../../src/web_server.cpp)) intercepta requisições a `/` e `/assets/*`, servindo diretamente o conteúdo `.gz` do LittleFS com os cabeçalhos:
 ```http
 HTTP/1.1 200 OK
 Content-Type: text/html (ou application/javascript / text/css)
@@ -226,7 +226,7 @@ O mesmo servidor WebSocket atualmente utilizado para transporte de imagens bidir
 ```
 
 ### 5.1. Alocação de Pinos GPIO e Evitação de Conflitos
-No ESP32-S3 DevKitM-1, os barramentos da Octal PSRAM/Flash (GPIOs 26 a 37) e do conector DVP da câmera OV3660 (D0-D7, PCLK, VSYNC, HREF, XCLK, I2C) consomem pinos específicos. Conforme implementado em [`src/Kconfig.projbuild`](file:///home/victor/projects/sugarcane/src/Kconfig.projbuild#L27-L39) e [`src/gps_neo6m.cpp`](file:///home/victor/projects/sugarcane/src/gps_neo6m.cpp#L13-L23):
+No ESP32-S3 DevKitM-1, os barramentos da Octal PSRAM/Flash (GPIOs 26 a 37) e do conector DVP da câmera OV3660 (D0-D7, PCLK, VSYNC, HREF, XCLK, I2C) consomem pinos específicos. Conforme implementado em [`src/Kconfig.projbuild`](../../src/Kconfig.projbuild#L27-L39) e [`src/gps_neo6m.cpp`](../../src/gps_neo6m.cpp#L13-L23):
 * **UART2 RX:** `GPIO 18` (`CONFIG_SUGARCANE_GPS_UART_RX_GPIO`, conectado ao TX do NEO-6M);
 * **UART2 TX:** `GPIO 17` (`CONFIG_SUGARCANE_GPS_UART_TX_GPIO`, conectado ao RX do NEO-6M);
 * **Baud Rate:** `9600 bps` (padrão NMEA).
@@ -251,7 +251,7 @@ No ESP32-S3 DevKitM-1, os barramentos da Octal PSRAM/Flash (GPIOs 26 a 37) e do 
 ## 6. Persistência de Dados em Flash LittleFS: Formato e Ciclo de Vida do CSV
 
 ### 6.1. Esquema do Arquivo `/storage/inspections.csv`
-Cada inferência realizada gera o acréscimo de uma linha formatada no arquivo CSV gravado na partição LittleFS (conforme [`src/main.cpp`](file:///home/victor/projects/sugarcane/src/main.cpp#L61)):
+Cada inferência realizada gera o acréscimo de uma linha formatada no arquivo CSV gravado na partição LittleFS (conforme [`src/main.cpp`](../../src/main.cpp#L61)):
 
 ```csv
 id,timestamp_epoch,lat,lon,alt_m,class_name,confidence,chip_temp_c,inference_ms,decode_ms
@@ -376,7 +376,7 @@ char* telemetry_json = (char*)heap_caps_malloc(512, MALLOC_CAP_SPIRAM);
 ```
 
 ### 9.2. Ajuste de Prioridade no `esp_http_server`
-No arquivo [`src/web_server.cpp`](file:///home/victor/projects/sugarcane/src/web_server.cpp), a configuração do servidor HTTP será ajustada com:
+No arquivo [`src/web_server.cpp`](../../src/web_server.cpp), a configuração do servidor HTTP será ajustada com:
 ```cpp
 httpd_config_t config = HTTPD_DEFAULT_CONFIG();
 config.task_priority = 2;              // Baixa prioridade (abaixo de decode e inferência, que rodam em 5)

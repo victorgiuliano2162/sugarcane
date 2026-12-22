@@ -81,4 +81,4 @@
 4. **Causa dos `3.945,82 s` (`65,76 min`) e Jitter de Rede (`Errno 104`):**
    - O tempo elevado do lote (concentrado em `Grassy shoot`: `53.911,8 ms` de cadência média) decorreu do modo de economia de energia *Wi-Fi Modem Sleep* (`WIFI_PS_MIN_MODEM`) ativo por padrão no ESP-IDF, gerando resets TCP `Errno 104` e reconexões WebSocket, sanados posteriormente com `esp_wifi_set_ps(WIFI_PS_NONE)` na Fase 1.
 
-5. **Registro de Rastreabilidade:** Dados brutos exportados em [`03_sram_fork_join_240mhz_bruto_550.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/03_sram_fork_join_240mhz_bruto_550.csv).
+5. **Registro de Rastreabilidade:** Dados brutos exportados em [`03_sram_fork_join_240mhz_bruto_550.csv`](dados/03_sram_fork_join_240mhz_bruto_550.csv).

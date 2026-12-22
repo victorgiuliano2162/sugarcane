@@ -44,7 +44,7 @@ O extrator convolucional da **MobileNetV2** não é inicializado aleatoriamente;
 
 ### 3.2. Particionamento Físico Determinístico Pós-Auditoria MD5
 Em abordagens convencionais com divisões dinâmicas (`validation_split=0.20`), cada semente pode produzir partições com graus de dificuldade desiguais.
-No projeto Sugarcane, a função `construir_dataset_limpo_estratificado()` ([notebooks/cane_disease_esp32s3_v08.ipynb](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v08.ipynb)) gerou uma divisão física estrita em disco:
+No projeto Sugarcane, a função `construir_dataset_limpo_estratificado()` ([notebooks/cane_disease_esp32s3_v08.ipynb](../../notebooks/cane_disease_esp32s3_v08.ipynb)) gerou uma divisão física estrita em disco:
 * **4.313 imagens de treino** (80%) e **1.076 imagens de validação** (20%).
 * O conjunto de validação permanece imutável, garantindo que qualquer comparativo meça a resposta do modelo sobre o mesmo universo amostral.
 

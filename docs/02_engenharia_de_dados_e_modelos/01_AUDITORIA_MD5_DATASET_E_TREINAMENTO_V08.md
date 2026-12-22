@@ -3,16 +3,16 @@
 **Autor:** Documentação de Engenharia — Projeto Sugarcane Disease Classifier  
 **Data:** 06/11/2026  
 **Arquivos Relacionados:**
-- Notebook Original (`v07`): [`notebooks/cane_disease_esp32s3_v07.ipynb`](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v07.ipynb)
-- Notebook Corrigido (`v08`): [`notebooks/cane_disease_esp32s3_v08.ipynb`](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v08.ipynb)
-- Análise da `JPEGDraw()` no ESP32-S3: [`docs/03_processamento_de_imagem/01_ANALISE_MATEMATICA_JPEGDRAW_COR_E_AMOSTRAGEM.md`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/01_ANALISE_MATEMATICA_JPEGDRAW_COR_E_AMOSTRAGEM.md)
-- Relatório de Inferência (8 Métodos): [`docs/03_processamento_de_imagem/02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md)
+- Notebook Original (`v07`): [`notebooks/cane_disease_esp32s3_v07.ipynb`](../../notebooks/cane_disease_esp32s3_v07.ipynb)
+- Notebook Corrigido (`v08`): [`notebooks/cane_disease_esp32s3_v08.ipynb`](../../notebooks/cane_disease_esp32s3_v08.ipynb)
+- Análise da `JPEGDraw()` no ESP32-S3: [`docs/03_processamento_de_imagem/01_ANALISE_MATEMATICA_JPEGDRAW_COR_E_AMOSTRAGEM.md`](../03_processamento_de_imagem/01_ANALISE_MATEMATICA_JPEGDRAW_COR_E_AMOSTRAGEM.md)
+- Relatório de Inferência (8 Métodos): [`docs/03_processamento_de_imagem/02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md`](../03_processamento_de_imagem/02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md)
 
 ---
 
 ## 1. Sumário Executivo da Descoberta no Dataset
 
-Durante a investigação das classes com menor acurácia e menor confiança nos testes de inferência no ESP32-S3 (`smut`, `Pokkah Boeng`, `Banded Chlorosis`, `BrownRust` e `Viral Disease`) e no conjunto de validação do notebook [`cane_disease_esp32s3_v07.ipynb`](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v07.ipynb), realizamos uma **auditoria criptográfica por hash MD5** sobre todos os **6.748 arquivos de imagem** do *Sugarcane Leaf Image Dataset*.
+Durante a investigação das classes com menor acurácia e menor confiança nos testes de inferência no ESP32-S3 (`smut`, `Pokkah Boeng`, `Banded Chlorosis`, `BrownRust` e `Viral Disease`) e no conjunto de validação do notebook [`cane_disease_esp32s3_v07.ipynb`](../../notebooks/cane_disease_esp32s3_v07.ipynb), realizamos uma **auditoria criptográfica por hash MD5** sobre todos os **6.748 arquivos de imagem** do *Sugarcane Leaf Image Dataset*.
 
 A auditoria comprovou que o baixo desempenho nessas classes **não é uma limitação intrínseca da capacidade da MobileNetV2 ($\alpha=0.35$) ou da quantização Int8**, mas sim consequência direta de **erros graves de curadoria no dataset original**:
 
@@ -104,7 +104,7 @@ $$p_{\text{Pokkah}}^*(x) = \frac{1,44}{1,44 + 1,39} = \mathbf{50,88\%}, \quad p_
 
 ## 3. Melhorias Estruturais Implementadas no Notebook `v08` (`cane_disease_esp32s3_v08.ipynb`)
 
-Para corrigir definitivamente o problema do dataset na etapa de carregamento e extrair o máximo desempenho tanto da **CNN Customizada** quanto do **MobileNetV2 ($\alpha=0.35$)** no ESP32-S3, o notebook [`notebooks/cane_disease_esp32s3_v08.ipynb`](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v08.ipynb) implementa **6 melhorias de engenharia**:
+Para corrigir definitivamente o problema do dataset na etapa de carregamento e extrair o máximo desempenho tanto da **CNN Customizada** quanto do **MobileNetV2 ($\alpha=0.35$)** no ESP32-S3, o notebook [`notebooks/cane_disease_esp32s3_v08.ipynb`](../../notebooks/cane_disease_esp32s3_v08.ipynb) implementa **6 melhorias de engenharia**:
 
 ### 3.1. Auditoria e Deduplicação Automática por MD5 + Split Estratificado Real (Célula 5)
 - Antes de criar os links simbólicos, a função `construir_dataset_limpo_estratificado()` calcula o hash MD5 de cada arquivo:
@@ -114,14 +114,14 @@ Para corrigir definitivamente o problema do dataset na etapa de carregamento e e
 
 ### 3.2. Paridade Matemática com o ESP32-S3: `interpolation="area"` (Célula 7)
 - No `v07`, `image_dataset_from_directory` usava o padrão `interpolation="bilinear"` (sem filtro anti-aliasing no TensorFlow).
-- No `v08`, configuramos explicitamente **`interpolation="area"`**, que executa exatamente a **mesma Média de Caixa (*Box Averaging*)** que implementamos na função [`JPEGDraw_OptionA_BoxAvg_RGB565()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L75-L112) do ESP32-S3.
+- No `v08`, configuramos explicitamente **`interpolation="area"`**, que executa exatamente a **mesma Média de Caixa (*Box Averaging*)** que implementamos na função [`JPEGDraw_OptionA_BoxAvg_RGB565()`](../../src/image_processor.cpp#L75-L112) do ESP32-S3.
 
 ### 3.3. Data Augmentation Preservador de Bordas (Célula 7)
 - Reduzimos `RandomRotation` de `0.15` ($\pm 54^\circ$) para `0.05` ($\pm 18^\circ$) e `RandomZoom` de `0.15` para `(-0.08, 0.05)` com `fill_mode="reflect"`, evitando cortar as pontas das folhas onde se localizam o chicote do `smut` e as lesões apicais do `Pokkah Boeng`.
 
 ### 3.4. Cabeça de Classificação Enxuta no MobileNetV2 (Célula 14)
 - Uma cabeça *Dual-Pooling* (`GlobalAveragePooling2D + MaxPool2D(5,5) + Add()`) foi avaliada como proposta arquitetural, porém a versão final exportada na Célula 14 de `cane_disease_esp32s3_v08.ipynb` (e gravada em `data/model_mbnet_int8.tflite`) manteve a cabeça enxuta **`GlobalAveragePooling2D -> Dropout(0.30) -> Dense(11)`**.
-- **Operadores TFLite utilizados (65 ops no grafo):** estritamente os 6 operadores acelerados no `MicroMutableOpResolver<6>` em [`src/tflite_classifier.cpp`](file:///home/victor/projects/sugarcane/src/tflite_classifier.cpp) (`ADD`, `CONV_2D`, `DEPTHWISE_CONV_2D`, `FULLY_CONNECTED`, `MEAN`, `SOFTMAX`), sem `MAX_POOL_2D`.
+- **Operadores TFLite utilizados (65 ops no grafo):** estritamente os 6 operadores acelerados no `MicroMutableOpResolver<6>` em [`src/tflite_classifier.cpp`](../../src/tflite_classifier.cpp) (`ADD`, `CONV_2D`, `DEPTHWISE_CONV_2D`, `FULLY_CONNECTED`, `MEAN`, `SOFTMAX`), sem `MAX_POOL_2D`.
 
 ### 3.5. Estabilização de `BatchNormalization` no Fine-Tuning e QAT (Células 12, 15, 17 e 19)
 - **Correção do choque na Época 1 do QAT no MobileNetV2:** Na Fase 2 do Fine-Tuning, descongelamos as camadas convolucionais mantendo as camadas `BatchNormalization` com `trainable = False`, preservando as estatísticas móveis e evitando que o QAT comece em 20% de acurácia.

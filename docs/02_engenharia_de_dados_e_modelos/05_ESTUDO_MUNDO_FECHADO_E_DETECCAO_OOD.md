@@ -209,9 +209,9 @@ Para enriquecer o rigor técnico do Trabalho de Conclusão de Curso e do artigo 
 ## 5. Roteiro Prático de Implementação (Roadmap)
 
 1. **Fase Imediata (Firmware C++ — Sem Retreinamento):**
-   - Inserir a função `validate_vegetation_presence()` em [`src/image_processor.cpp`](file:///home/victor/projects/sugarcane/src/image_processor.cpp) imediatamente após o retorno de `process_jpeg()`.
+   - Inserir a função `validate_vegetation_presence()` em [`src/image_processor.cpp`](../../src/image_processor.cpp) imediatamente após o retorno de `process_jpeg()`.
    - Se o índice de biomassa for inferior a $20\%$, o job é finalizado em $2\text{ ms}$, retornando `{"status":"ignorado","motivo":"sem_vegetacao"}` e pulando a chamada da rede neural.
-   - Adicionar trava de incerteza em [`src/tflite_classifier.cpp`](file:///home/victor/projects/sugarcane/src/tflite_classifier.cpp): inferências com $\text{Top}_1 < 0{,}50$ recebem anotação `anomaly_alert = false` e são marcadas como *Inconclusivas*.
+   - Adicionar trava de incerteza em [`src/tflite_classifier.cpp`](../../src/tflite_classifier.cpp): inferências com $\text{Top}_1 < 0{,}50$ recebem anotação `anomaly_alert = false` e são marcadas como *Inconclusivas*.
 
 2. **Fase Evolutiva (Retreinamento do Modelo v09):**
    - Curar um conjunto de 500 imagens de solo, palhada e ervas daninhas.

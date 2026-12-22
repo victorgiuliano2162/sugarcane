@@ -82,4 +82,4 @@
 3. **Convergência com o Modelo v08 e Box Averaging Nativo:**
    - A acurácia global no dispositivo atingiu **`89.82%`** com confiança média de **`84.8%`**, refletindo a eliminação de *aliasing* pela decodificação `Modo 7 (RGB8888 + BoxAvg)` pré-computada em LUTs.
 
-4. **Registro de Rastreabilidade:** Dados brutos exportados em [`resultado_inferencia_espnn_sram_limpo.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/04_psram80mhz_v08_limpo_550.csv).
+4. **Registro de Rastreabilidade:** Dados brutos exportados em [`resultado_inferencia_espnn_sram_limpo.csv`](dados/04_psram80mhz_v08_limpo_550.csv).

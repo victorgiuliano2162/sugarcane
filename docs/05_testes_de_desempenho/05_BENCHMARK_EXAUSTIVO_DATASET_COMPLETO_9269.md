@@ -4,7 +4,7 @@
 **Dispositivo Físico:** ESP32-S3 DevKitM-1 (Dual-Core Xtensa LX7 @ 240 MHz, 512 KB SRAM, 8 MB Octal PSRAM @ 80 MHz DDR)  
 **Firmware:** Sugarcane Classifier v5.0 (Fork-Join esp-nn + BoxAvg RGB8888 24-bit + PSRAM 80 MHz DDR + -O2)  
 **Modelo Neural:** `data/model_mbnet_int8.tflite` (**MobileNetV2 $\alpha=0,35$ Int8 `v08`**, MD5: `95abc002c2e9c49175c9f5cc69a1a909`, 160x160x3, 11 classes)  
-**Planilha de Dados Brutos:** [`05_dataset_completo_9269.csv`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/05_dataset_completo_9269.csv)  
+**Planilha de Dados Brutos:** [`05_dataset_completo_9269.csv`](dados/05_dataset_completo_9269.csv)  
 
 ---
 

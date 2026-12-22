@@ -3,28 +3,28 @@
 **Autor:** Documentação de Engenharia — Projeto Sugarcane Disease Classifier (ESP32-S3)  
 **Data:** 06/11/2026  
 **Arquivos Analisados:**
-- [`src/image_processor.cpp`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L11-L50)
-- [`src/image_processor.h`](file:///home/victor/projects/sugarcane/src/image_processor.h#L1-L26)
+- [`src/image_processor.cpp`](../../src/image_processor.cpp#L11-L50)
+- [`src/image_processor.h`](../../src/image_processor.h#L1-L26)
 - `.pio/libdeps/esp32-s3-devkitm-1/JPEGDEC/src/jpeg.inl` *(dependência local instalada após build do PlatformIO)*
-- [`data/model_mbnet_int8.tflite`](file:///home/victor/projects/sugarcane/data/model_mbnet_int8.tflite)
+- [`data/model_mbnet_int8.tflite`](../../data/model_mbnet_int8.tflite)
 
 ---
 
 ## 1. Contextualização e Objetivo
 
-Durante o pré-processamento das imagens no ESP32-S3, o arquivo JPEG recebido via WebSocket (resoluções típicas de `768×1024` ou `768×576` no dataset) é decodificado em blocos MCU (*Minimum Coded Units*, tipicamente `16×16` pixels) pela biblioteca `JPEGDEC`. A cada linha de blocos decodificada, a biblioteca invoca o callback [`JPEGDraw()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L11-L50), que é responsável por três operações críticas antes de alimentar o tensor de entrada `[1, 160, 160, 3]` (`int8`) da MobileNetV2:
+Durante o pré-processamento das imagens no ESP32-S3, o arquivo JPEG recebido via WebSocket (resoluções típicas de `768×1024` ou `768×576` no dataset) é decodificado em blocos MCU (*Minimum Coded Units*, tipicamente `16×16` pixels) pela biblioteca `JPEGDEC`. A cada linha de blocos decodificada, a biblioteca invoca o callback [`JPEGDraw()`](../../src/image_processor.cpp#L11-L50), que é responsável por três operações críticas antes de alimentar o tensor de entrada `[1, 160, 160, 3]` (`int8`) da MobileNetV2:
 
 1. **Extração e reconstrução de cor (Upscale `RGB565 -> RGB888`)**;
 2. **Redimensionamento espacial (Downscale da resolução original para `160×160`)**;
 3. **Quantização afim de entrada (`uint8 [0, 255] -> int8 [-128, 127]`)**, compatível com os parâmetros do modelo (`scale = 0.007843138 = 1/127.5`, `zero_point = 0`).
 
-Este documento apresenta a **prova matemática** e a **validação empírica nas 550 amostras do dataset** demonstrando as perdas introduzidas pela implementação atual de [`JPEGDraw()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L11-L50) e comparando tecnicamente sete alternativas de engenharia.
+Este documento apresenta a **prova matemática** e a **validação empírica nas 550 amostras do dataset** demonstrando as perdas introduzidas pela implementação atual de [`JPEGDraw()`](../../src/image_processor.cpp#L11-L50) e comparando tecnicamente sete alternativas de engenharia.
 
 ---
 
 ## 2. Dissecação da Implementação Atual de `JPEGDraw()`
 
-Abaixo está o trecho exato atualmente implementado em [`src/image_processor.cpp`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L11-L50):
+Abaixo está o trecho exato atualmente implementado em [`src/image_processor.cpp`](../../src/image_processor.cpp#L11-L50):
 
 ```cpp
 static int JPEGDraw(JPEGDRAW *pDraw) {
@@ -74,7 +74,7 @@ A análise rigorosa revela **três gargalos estruturais** (dois de qualidade de 
 
 ### 2.1. Gargalo 1: Truncamento `RGB565` e Upscale por *Zero-Fill* (Viés DC e Perda de Faixa Dinâmica)
 
-Na função [`ImageProcessor::decode_and_resize()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L66), a biblioteca é configurada com:
+Na função [`ImageProcessor::decode_and_resize()`](../../src/image_processor.cpp#L66), a biblioteca é configurada com:
 
 ```cpp
 jpeg.setPixelType(RGB565_LITTLE_ENDIAN);
@@ -85,7 +85,7 @@ Ao decodificar a matriz DCT e converter de `YCbCr` para `RGB` em `JPEGPixel2LE()
 - **Canal G (6 bits):** $G_6 = \lfloor G_{8} / 4 \rfloor \in [0, 63]$ (perde 2 bits = 4 níveis por degrau)
 - **Canal B (5 bits):** $B_5 = \lfloor B_{8} / 8 \rfloor \in [0, 31]$ (perde 3 bits = 8 níveis por degrau)
 
-Em seguida, dentro de [`JPEGDraw()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L35-L37), a reconstrução para 8 bits é feita apenas por deslocamento lógico (*Zero-Fill*):
+Em seguida, dentro de [`JPEGDraw()`](../../src/image_processor.cpp#L35-L37), a reconstrução para 8 bits é feita apenas por deslocamento lógico (*Zero-Fill*):
 
 $$R_{\text{zero}} = R_5 \ll 3 = 8 \cdot R_5, \quad G_{\text{zero}} = G_6 \ll 2 = 4 \cdot G_6, \quad B_{\text{zero}} = B_5 \ll 3 = 8 \cdot B_5$$
 
@@ -150,7 +150,7 @@ Para uma imagem padrão do dataset de `768 × 1024` pixels (**786.432 pixels de 
 
 ## 3. Comparativo Técnico e Matemático das 8 Abordagens Avaliadas
 
-Para provar rigorosamente o comportamento de cada técnica sem qualquer suposição, compilamos o motor exato em C da biblioteca [`JPEGDEC`](file:///home/victor/projects/sugarcane/.pio/libdeps/esp32-s3-devkitm-1/JPEGDEC/src/jpeg.inl) e processamos as **550 imagens do dataset** (50 imagens $\times$ 11 classes) através de **8 pipelines de conversão e redimensionamento**, avaliando tanto a **fidelidade matemática do sinal** (tendo a média de área em 24 bits `7_RGB8888_Nativo_BoxAvg` como referência ideal livre de truncamento e livre de *aliasing*) quanto o **desempenho preditivo da MobileNetV2 Int8**.
+Para provar rigorosamente o comportamento de cada técnica sem qualquer suposição, compilamos o motor exato em C da biblioteca [`JPEGDEC`](../../.pio/libdeps/esp32-s3-devkitm-1/JPEGDEC/src/jpeg.inl) e processamos as **550 imagens do dataset** (50 imagens $\times$ 11 classes) através de **8 pipelines de conversão e redimensionamento**, avaliando tanto a **fidelidade matemática do sinal** (tendo a média de área em 24 bits `7_RGB8888_Nativo_BoxAvg` como referência ideal livre de truncamento e livre de *aliasing*) quanto o **desempenho preditivo da MobileNetV2 Int8**.
 
 ### 3.1. Descrição dos 8 Métodos Testados
 
@@ -267,7 +267,7 @@ Combina a decodificação `RGB8888` nativa de 24 bits com a interpolação por �
 
 ## 6. Validação Empírica Pós-Retreinamento (`v08` — Deduplicação MD5 + `interpolation="area"`)
 
-Após retreinamento do modelo [`data/model_mbnet_int8.tflite`](file:///home/victor/projects/sugarcane/data/model_mbnet_int8.tflite) (`MD5: 95abc002c2e9c49175c9f5cc69a1a909`) com deduplicação criptográfica MD5 e `interpolation="area"`, repetimos a bateria completa dos 8 métodos sobre as 550 amostras limpas (sem colisão de rótulos entre pastas), confirmando experimentalmente a previsão da **Opção 3 (`Modo 7`)**:
+Após retreinamento do modelo [`data/model_mbnet_int8.tflite`](../../data/model_mbnet_int8.tflite) (`MD5: 95abc002c2e9c49175c9f5cc69a1a909`) com deduplicação criptográfica MD5 e `interpolation="area"`, repetimos a bateria completa dos 8 métodos sobre as 550 amostras limpas (sem colisão de rótulos entre pastas), confirmando experimentalmente a previsão da **Opção 3 (`Modo 7`)**:
 
 | Classe (50 amostras limpas) | 0. `RGB565 ZeroFill + Overwrite` | 2/4. `RGB8888 Nativo` (`Overwrite`/`FastLUT`) | 5. `RGB565 ZeroFill + BoxAvg` (Opção A) | 6. `RGB565 BitRep + BoxAvg` | 7. `RGB8888 Nativo + BoxAvg` (Opção C) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -298,13 +298,13 @@ Após retreinamento do modelo [`data/model_mbnet_int8.tflite`](file:///home/vict
 
 ## 7. Referências Cruzadas no Projeto
 
-- **Relatório Completo da Bateria `v08` (8.800 inferências):** [`docs/03_processamento_de_imagem/03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md)
+- **Relatório Completo da Bateria `v08` (8.800 inferências):** [`docs/03_processamento_de_imagem/03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md`](03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md)
 - **Planilhas do Experimento `v08`:**
-  - [`docs/03_processamento_de_imagem/dados/03_jpegdraw_8modos_v08_550limpas.csv`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/03_jpegdraw_8modos_v08_550limpas.csv) (550 amostras limpas $\times$ 8 métodos)
-  - [`docs/03_processamento_de_imagem/dados/02_jpegdraw_8modos_v08_550brutas.csv`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/02_jpegdraw_8modos_v08_550brutas.csv) (550 primeiras amostras brutas $\times$ 8 métodos)
+  - [`docs/03_processamento_de_imagem/dados/03_jpegdraw_8modos_v08_550limpas.csv`](dados/03_jpegdraw_8modos_v08_550limpas.csv) (550 amostras limpas $\times$ 8 métodos)
+  - [`docs/03_processamento_de_imagem/dados/02_jpegdraw_8modos_v08_550brutas.csv`](dados/02_jpegdraw_8modos_v08_550brutas.csv) (550 primeiras amostras brutas $\times$ 8 métodos)
 - **Planilha e Relatório do Modelo Anterior (`v07`):**
-  - [`docs/03_processamento_de_imagem/dados/01_jpegdraw_8modos_v07_550brutas.csv`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/01_jpegdraw_8modos_v07_550brutas.csv)
-  - [`docs/03_processamento_de_imagem/02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md)
+  - [`docs/03_processamento_de_imagem/dados/01_jpegdraw_8modos_v07_550brutas.csv`](dados/01_jpegdraw_8modos_v07_550brutas.csv)
+  - [`docs/03_processamento_de_imagem/02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md`](02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md)
 - **Relatórios das Baterias de Hardware Anteriores:**
-  - [`docs/05_testes_de_desempenho/01_BENCHMARK_BASELINE_SINGLE_CORE_V07_550.md`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/01_BENCHMARK_BASELINE_SINGLE_CORE_V07_550.md) (Single-Core Sequencial)
-  - [`docs/05_testes_de_desempenho/02_BENCHMARK_PIPELINE_DUAL_CORE_V07_550.md`](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/02_BENCHMARK_PIPELINE_DUAL_CORE_V07_550.md) (Dual-Core Assíncrono Pipelined)
+  - [`docs/05_testes_de_desempenho/01_BENCHMARK_BASELINE_SINGLE_CORE_V07_550.md`](../05_testes_de_desempenho/01_BENCHMARK_BASELINE_SINGLE_CORE_V07_550.md) (Single-Core Sequencial)
+  - [`docs/05_testes_de_desempenho/02_BENCHMARK_PIPELINE_DUAL_CORE_V07_550.md`](../05_testes_de_desempenho/02_BENCHMARK_PIPELINE_DUAL_CORE_V07_550.md) (Dual-Core Assíncrono Pipelined)

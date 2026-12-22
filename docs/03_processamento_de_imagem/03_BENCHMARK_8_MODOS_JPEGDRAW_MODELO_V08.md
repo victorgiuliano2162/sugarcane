@@ -2,21 +2,21 @@
 
 **Data da Avaliação:** 07/11/2026  
 **Motor de Decodificação:** Biblioteca `JPEGDEC` (Caminho de Referência C do ESP32-S3)  
-**Modelo Avaliado (`v08`):** [`data/model_mbnet_int8.tflite`](file:///home/victor/projects/sugarcane/data/model_mbnet_int8.tflite) (`639.272 bytes` | `MD5: 95abc002c2e9c49175c9f5cc69a1a909`)  
+**Modelo Avaliado (`v08`):** [`data/model_mbnet_int8.tflite`](../../data/model_mbnet_int8.tflite) (`639.272 bytes` | `MD5: 95abc002c2e9c49175c9f5cc69a1a909`)  
 **Modelo Anterior (`v07`):** `639.272 bytes` | `MD5: bfe792823603ff822be86c426aecb1e5`  
 **Total de Inferências Executadas:** **13.104 inferências** (4.400 na Bateria Limpa + 4.400 na Bateria Bruta + 4.304 no Conjunto de Validação `val/` de 1.076 imagens inéditas)  
 **Planilhas de Dados Brutos Geradas:**
-- [`docs/03_processamento_de_imagem/dados/03_jpegdraw_8modos_v08_550limpas.csv`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/03_jpegdraw_8modos_v08_550limpas.csv) (550 amostras limpas sem colisão MD5 $\times$ 8 métodos)
-- [`docs/03_processamento_de_imagem/dados/02_jpegdraw_8modos_v08_550brutas.csv`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/02_jpegdraw_8modos_v08_550brutas.csv) (550 primeiras amostras brutas $\times$ 8 métodos)
+- [`docs/03_processamento_de_imagem/dados/03_jpegdraw_8modos_v08_550limpas.csv`](dados/03_jpegdraw_8modos_v08_550limpas.csv) (550 amostras limpas sem colisão MD5 $\times$ 8 métodos)
+- [`docs/03_processamento_de_imagem/dados/02_jpegdraw_8modos_v08_550brutas.csv`](dados/02_jpegdraw_8modos_v08_550brutas.csv) (550 primeiras amostras brutas $\times$ 8 métodos)
 **Documentação Relacionada:**
-- [`docs/03_processamento_de_imagem/01_ANALISE_MATEMATICA_JPEGDRAW_COR_E_AMOSTRAGEM.md`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/01_ANALISE_MATEMATICA_JPEGDRAW_COR_E_AMOSTRAGEM.md)
-- [`docs/02_engenharia_de_dados_e_modelos/01_AUDITORIA_MD5_DATASET_E_TREINAMENTO_V08.md`](file:///home/victor/projects/sugarcane/docs/02_engenharia_de_dados_e_modelos/01_AUDITORIA_MD5_DATASET_E_TREINAMENTO_V08.md)
+- [`docs/03_processamento_de_imagem/01_ANALISE_MATEMATICA_JPEGDRAW_COR_E_AMOSTRAGEM.md`](01_ANALISE_MATEMATICA_JPEGDRAW_COR_E_AMOSTRAGEM.md)
+- [`docs/02_engenharia_de_dados_e_modelos/01_AUDITORIA_MD5_DATASET_E_TREINAMENTO_V08.md`](../02_engenharia_de_dados_e_modelos/01_AUDITORIA_MD5_DATASET_E_TREINAMENTO_V08.md)
 
 ---
 
 ## 1. Inspeção Estrutural e Compatibilidade com o ESP32-S3
 
-A verificação binária do novo arquivo [`data/model_mbnet_int8.tflite`](file:///home/victor/projects/sugarcane/data/model_mbnet_int8.tflite) confirma **100% de compatibilidade** com o alocador estático e o `MicroMutableOpResolver<6>` em [`src/tflite_classifier.cpp`](file:///home/victor/projects/sugarcane/src/tflite_classifier.cpp#L45-L52):
+A verificação binária do novo arquivo [`data/model_mbnet_int8.tflite`](../../data/model_mbnet_int8.tflite) confirma **100% de compatibilidade** com o alocador estático e o `MicroMutableOpResolver<6>` em [`src/tflite_classifier.cpp`](../../src/tflite_classifier.cpp#L45-L52):
 
 | Parâmetro Estrutural | Modelo Anterior (`v07`) | Novo Modelo (`v08`) | Status no Firmware ESP32-S3 |
 | :--- | :---: | :---: | :---: |
@@ -142,7 +142,7 @@ Como o novo treinamento (`v08`) deduplicou o dataset por hash MD5 (excluindo os 
 
 ## 3. Bateria 2: Análise nas 550 Primeiras Amostras Brutas (`[:50]` Sem Filtro de Colisão MD5)
 
-Para manter **100% de rastreabilidade com o protocolo bruto anterior**, também executamos os 8 métodos sobre os exatos mesmos 550 arquivos (`[:50]` em ordem alfabética de cada pasta, salvo em [`docs/03_processamento_de_imagem/dados/02_jpegdraw_8modos_v08_550brutas.csv`](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/02_jpegdraw_8modos_v08_550brutas.csv)):
+Para manter **100% de rastreabilidade com o protocolo bruto anterior**, também executamos os 8 métodos sobre os exatos mesmos 550 arquivos (`[:50]` em ordem alfabética de cada pasta, salvo em [`docs/03_processamento_de_imagem/dados/02_jpegdraw_8modos_v08_550brutas.csv`](dados/02_jpegdraw_8modos_v08_550brutas.csv)):
 
 | Método Avaliado | Acertos Brutos (`v08` — 550 c/ 179 colisões) | Acurácia Bruta Aparente | Confiança Média | Acertos em `Pokkah Boeng` (`001..050`) | Acertos em `smut` (`001..050`) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -213,7 +213,7 @@ A auditoria camada a camada entre o modelo anterior (`v07`) e o novo modelo (`v0
   - **Tempo no ESP32-S3 (Core 1):** Permanece cravado em **`~626,6 ms`** (modo Single-Core Sequencial, desvio de `±1,0 ms`) e **`~777,4 ms`** (modo Dual-Core Pipelined concorrente na Octal PSRAM).
 
 ### 5.2. Tempo de Decodificação JPEG (`Opção C: Modo 7 + LUT SRAM`)
-Na migração de [`process_jpeg()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L283-L285) para a **Opção C (`Modo 7: RGB8888 Nativo + BoxAvg`)**, implementamos uma **Look-Up Table (`s_src_to_dst_x` e `s_src_to_dst_y`) na SRAM** que pré-calcula a coordenada de destino uma única vez por imagem, eliminando as **786.432 divisões inteiras** (`(src_x * 160) / original_w`) de dentro do laço interno de pixels:
+Na migração de [`process_jpeg()`](../../src/image_processor.cpp#L283-L285) para a **Opção C (`Modo 7: RGB8888 Nativo + BoxAvg`)**, implementamos uma **Look-Up Table (`s_src_to_dst_x` e `s_src_to_dst_y`) na SRAM** que pré-calcula a coordenada de destino uma única vez por imagem, eliminando as **786.432 divisões inteiras** (`(src_x * 160) / original_w`) de dentro do laço interno de pixels:
 
 | Variante da `JPEGDraw()` | Tempo Médio Decode (Ref) | Overhead Relativo ao `Modo 0` | Projeção ESP32-S3 Single-Core | Projeção ESP32-S3 Dual-Core (Cadência/Frame) |
 | :--- | :---: | :---: | :---: | :---: |
@@ -230,4 +230,4 @@ Com o novo modelo `v08` treinado segundo o notebook `v08` (`interpolation="area"
   1. **Conjunto de Validação Inédito (`1.076` imagens `val/`):** **`89,41%` (`962/1.076`)**, superando a Opção A (`88,57%`) em **+9 acertos** e o código original (`83,46%`) em **+64 acertos (+5,95%)**;
   2. **Bateria de 550 Amostras Limpas (50/classe):** **`91,09%` (`501/550`)** com **`86,20%` de confiança média**;
   3. **Fidelidade Física de Sinal:** **`PSNR = ∞ dB`, `RMSE = 0.00`, `Bias DC = 0.00`** com overhead de CPU reduzido de `+21,4%` para apenas **`+5,6%`** graças à LUT em SRAM.
-- A função [`process_jpeg()`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L283-L285) em [`src/image_processor.cpp`](file:///home/victor/projects/sugarcane/src/image_processor.cpp#L220-L285) já está configurada para executar `process_jpeg_option_c_boxavg_rgb8888` por padrão e compilada com sucesso no PlatformIO (`RAM: 20.0%`, `Flash: 11.8%`).
+- A função [`process_jpeg()`](../../src/image_processor.cpp#L283-L285) em [`src/image_processor.cpp`](../../src/image_processor.cpp#L220-L285) já está configurada para executar `process_jpeg_option_c_boxavg_rgb8888` por padrão e compilada com sucesso no PlatformIO (`RAM: 20.0%`, `Flash: 11.8%`).

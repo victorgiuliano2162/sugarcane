@@ -45,7 +45,7 @@ A arquitetura proposta substitui paradigmas convencionais — dependentes de con
   * **Tempo de ciclo on-chip:** **`376,0 ms`** (`283,4 ms` inferência `160×160` + `92,6 ms` decodificação global, $\approx 2,66\text{ FPS}$).
   * **Acurácia auditada do `v08`:** **`89,82%`** (`494/550`) no lote limpo em silício; **`89,41%`** (`962/1.076`) na partição `val/`; **`82,26%`** (`5.551/6.748`) no diretório primário bruto completo e **`3,13%`** (`79/2.521`) no *Archive* (*Domain Shift*).
 * **Co-Simulação Hardware-in-the-Loop (HIL) MAVLink:** Telemetria simulando voo autônomo em grade sobre talhão comercial de 50 hectares, com exportação automática de mapas de calor 2D/3D e camadas vetoriais GeoJSON para pulverização em taxa variável.
-* **Monografia Acadêmica em LaTeX:** Estrutura modular em conformidade com as normas da ABNT ([tcc/](file:///home/victor/projects/sugarcane/tcc)) e artigo para publicação científica com compilação automatizada.
+* **Monografia Acadêmica em LaTeX:** Estrutura modular em conformidade com as normas da ABNT ([tcc/](tcc)) e artigo para publicação científica com compilação automatizada.
 
 ---
 
@@ -113,25 +113,25 @@ flowchart TD
 
 O desenvolvimento dos classificadores neurais baseou-se em cinco gerações metodológicas estruturadas:
 
-1. [notebooks/cane_disease_esp32s3_v07.ipynb](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v07.ipynb):  
+1. [notebooks/cane_disease_esp32s3_v07.ipynb](notebooks/cane_disease_esp32s3_v07.ipynb):  
    * Exploração comparativa entre uma CNN customizada sequencial de 4 blocos e a MobileNetV2 $\alpha=0.35$.
    * Diagnóstico do problema da classe `smut` (acurácia restrita a 4% a 6%) decorrente de contaminação cruzada no repositório original.
-2. [notebooks/cane_disease_esp32s3_v08.ipynb](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v08.ipynb):  
+2. [notebooks/cane_disease_esp32s3_v08.ipynb](notebooks/cane_disease_esp32s3_v08.ipynb):  
    * Introdução da auditoria por MD5 e criação de particionamento estratificado sem vazamento de dados (80% treino / 20% validação).
    * Construção em grafo plano (`input_tensor=inputs`), migração da normalização para o pipeline externo `tf.data` e protocolo de treinamento em 3 fases com `BatchNormalization` congelado.
-   * Binário de produção gerado: [data/model_mbnet_int8.tflite](file:///home/victor/projects/sugarcane/data/model_mbnet_int8.tflite) (624 KB).
-3. [notebooks/cane_disease_esp32s3_v09.ipynb](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v09.ipynb):  
+   * Binário de produção gerado: [data/model_mbnet_int8.tflite](data/model_mbnet_int8.tflite) (624 KB).
+3. [notebooks/cane_disease_esp32s3_v09.ipynb](notebooks/cane_disease_esp32s3_v09.ipynb):  
    * **Descontinuação da CNN Customizada:** Justificada pela ausência de suporte a instruções SIMD para convoluções densas na biblioteca `esp-nn` e pelo maior consumo de memória.
    * **Estudo de Ablação Multi-Escala:** Avaliação sistemática de $\alpha = 0.35$ (~410k parâmetros), $\alpha = 0.50$ (~700k parâmetros) e $\alpha = 0.75$ (~1,38M parâmetros).
    * **Estratégias de Regularização Adaptativa:** Injeção de ruído gaussiano (simulando ruído térmico de sensor), *MixUp* na Fase 1 e 2, *Dropout* escalonado (0.30 a 0.50), regularização L2 e congelamento seletivo de 25% a 45% das camadas do extrator.
-   * Modelos e arquivos de cabeçalho exportados disponíveis em [models/v9/](file:///home/victor/projects/sugarcane/models/v9/).
-4. [notebooks/cane_disease_esp32s3_v10.ipynb](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v10.ipynb):  
+   * Modelos e arquivos de cabeçalho exportados disponíveis em [models/v9/](models/v9/).
+4. [notebooks/cane_disease_esp32s3_v10.ipynb](notebooks/cane_disease_esp32s3_v10.ipynb):  
    * **Escalonamento Composto e 4 Fases:** Avaliação multi-resolução (`192×192` e `224×224`), `SpatialDropout2D` pré-GAP e *Clean Cooldown*.
-   * Modelos e relatórios exportados disponíveis em [models/v10/](file:///home/victor/projects/sugarcane/models/v10/).
-5. [notebooks/cane_disease_esp32s3_v11.ipynb](file:///home/victor/projects/sugarcane/notebooks/cane_disease_esp32s3_v11.ipynb):  
+   * Modelos e relatórios exportados disponíveis em [models/v10/](models/v10/).
+5. [notebooks/cane_disease_esp32s3_v11.ipynb](notebooks/cane_disease_esp32s3_v11.ipynb):  
    * **Ciclo 2 (6 Classes) e Anti-Leakage em 3 Camadas:** Migração para o dataset `Sugarcane Plant Diseases Dataset` (`BacterialBlights`, `Healthy`, `Mosaic`, `RedRot`, `Rust`, `Yellow`), com limpeza por MD5 + prefixo + `dHash` (`19.086` imagens limpas em `12.520` grupos) e split `80/10/10` sem vazamento.
    * **Grade Fatorial `3 × 2` com QAT Desacoplado:** Treinamento em 4 estágios (Focal Loss + $p^{0.75}$ → *Clean Cooldown* → QAT com `CategoricalCrossentropy` e `label_smoothing=0.02`) para $\alpha \in \{0.35, 0.50, 0.75\}$ e resoluções `192×192` / `224×224`.
-   * Todos os 6 binários INT8, cabeçalhos C++ e relatórios consolidados estão em [models/v11/](file:///home/victor/projects/sugarcane/models/v11/) ([RELATORIO_CONSOLIDADO_V11_6REDES.md](file:///home/victor/projects/sugarcane/models/v11/RELATORIO_CONSOLIDADO_V11_6REDES.md)), com o modelo `α=0.35 @ 224×224` implantado como binário ativo em [data/model_mbnet_int8.tflite](file:///home/victor/projects/sugarcane/data/model_mbnet_int8.tflite).
+   * Todos os 6 binários INT8, cabeçalhos C++ e relatórios consolidados estão em [models/v11/](models/v11/) ([RELATORIO_CONSOLIDADO_V11_6REDES.md](models/v11/RELATORIO_CONSOLIDADO_V11_6REDES.md)), com o modelo `α=0.35 @ 224×224` implantado como binário ativo em [data/model_mbnet_int8.tflite](data/model_mbnet_int8.tflite).
 
 ---
 
@@ -141,27 +141,27 @@ Os ensaios de desempenho foram realizados no **dispositivo físico real** (ESP32
 
 | Relatório de Teste | Arquivo de Dados Brutos | Escopo e Principais Conclusões |
 | :--- | :--- | :--- |
-| [09_BENCHMARK_MULTI_DATASET_6MODELOS_V11.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/09_BENCHMARK_MULTI_DATASET_6MODELOS_V11.md) | `docs/05_testes_de_desempenho/dados/v11_*.csv` | **Bateria Multi-Dataset `v11` (7.200 inferências reais):** 6 modelos (`3α × 2 res`) avaliados em `D1`, `D2-B1..B3` e `D3`. Destaque para `α=0.35 @ 224×224` (`90,28%` `D1`, `94,35%` `D3`, `552,4 ms`) e `α=0.35 @ 192×192` (`87,50%` `D1`, `404,8 ms`). |
-| [08_PARIDADE_SILICIO_PC_VS_ESP32S3_V11.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/08_PARIDADE_SILICIO_PC_VS_ESP32S3_V11.md) | `60` amostras estratificadas de `D1` | **Paridade PC (`ai_edge_litert`) ↔ ESP32-S3 (`v11`):** Concordância Top-1 de **`95,00%` a `98,33%`** nos 6 modelos e confirmação de 100% dos *workers* em SRAM interna. |
-| [05_BENCHMARK_EXAUSTIVO_DATASET_COMPLETO_9269.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/05_BENCHMARK_EXAUSTIVO_DATASET_COMPLETO_9269.md) | [05_dataset_completo_9269.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/05_dataset_completo_9269.csv) | **Avaliação exaustiva de 9.269 imagens** (`v08` @ `283,4 ms`): `82,26%` (`5.551/6.748`) no primário bruto (c/ 614 colisões), `3,13%` no *Archive* (*Domain Shift*) e `92,6 ms` dec global. |
-| [03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md) | [02_jpegdraw_8modos_v08_550brutas.csv](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/02_jpegdraw_8modos_v08_550brutas.csv) | Comparativo experimental entre os 8 modos `JPEGDraw()` sob o modelo `v08` (`91,09%` limpo e `89,41%` em `val/` no Modo 7). |
-| [04_BENCHMARK_PSRAM80MHZ_V08_LIMPO_550.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/04_BENCHMARK_PSRAM80MHZ_V08_LIMPO_550.md) | [04_psram80mhz_v08_limpo_550.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/04_psram80mhz_v08_limpo_550.csv) | Salto de silício da Fase 1 (`v08` em Flash + PSRAM 80 MHz DDR + `-O2` + BoxAcc 8B + `WIFI_PS_NONE`): redução de `336,3 ms` para `283,4 ms` (`-52,9 ms`) e `89,82%` nas 550 amostras limpas. |
-| [02_BENCHMARK_PIPELINE_DUAL_CORE_V07_550.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/02_BENCHMARK_PIPELINE_DUAL_CORE_V07_550.md) | [02_pipeline_dual_core_v07_550.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/02_pipeline_dual_core_v07_550.csv) | Análise do Macro-Pipeline assíncrono FreeRTOS (Core 0 + Core 1) com *Double Buffering* em PSRAM (`+34%` de vazão no lote, `82,55%` `v07`). |
-| [RELATORIO_COMPARATIVO_JPEGDRAW.md](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md) | [resultado_comparativo_jpegdraw.csv](file:///home/victor/projects/sugarcane/docs/03_processamento_de_imagem/dados/01_jpegdraw_8modos_v07_550brutas.csv) | Diagnóstico do viés sistemático de truncamento (-2,90 LSB) presente no método legado RGB565. |
-| [RELATORIO_DESEMPENHO.md](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/01_BENCHMARK_BASELINE_SINGLE_CORE_V07_550.md) | [resultado_inferencia.csv](file:///home/victor/projects/sugarcane/docs/05_testes_de_desempenho/dados/01_baseline_single_core_v07_550.csv) | Medições da linha de base inicial do modelo v07. |
+| [09_BENCHMARK_MULTI_DATASET_6MODELOS_V11.md](docs/05_testes_de_desempenho/09_BENCHMARK_MULTI_DATASET_6MODELOS_V11.md) | `docs/05_testes_de_desempenho/dados/v11_*.csv` | **Bateria Multi-Dataset `v11` (7.200 inferências reais):** 6 modelos (`3α × 2 res`) avaliados em `D1`, `D2-B1..B3` e `D3`. Destaque para `α=0.35 @ 224×224` (`90,28%` `D1`, `94,35%` `D3`, `552,4 ms`) e `α=0.35 @ 192×192` (`87,50%` `D1`, `404,8 ms`). |
+| [08_PARIDADE_SILICIO_PC_VS_ESP32S3_V11.md](docs/05_testes_de_desempenho/08_PARIDADE_SILICIO_PC_VS_ESP32S3_V11.md) | `60` amostras estratificadas de `D1` | **Paridade PC (`ai_edge_litert`) ↔ ESP32-S3 (`v11`):** Concordância Top-1 de **`95,00%` a `98,33%`** nos 6 modelos e confirmação de 100% dos *workers* em SRAM interna. |
+| [05_BENCHMARK_EXAUSTIVO_DATASET_COMPLETO_9269.md](docs/05_testes_de_desempenho/05_BENCHMARK_EXAUSTIVO_DATASET_COMPLETO_9269.md) | [05_dataset_completo_9269.csv](docs/05_testes_de_desempenho/dados/05_dataset_completo_9269.csv) | **Avaliação exaustiva de 9.269 imagens** (`v08` @ `283,4 ms`): `82,26%` (`5.551/6.748`) no primário bruto (c/ 614 colisões), `3,13%` no *Archive* (*Domain Shift*) e `92,6 ms` dec global. |
+| [03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md](docs/03_processamento_de_imagem/03_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V08.md) | [02_jpegdraw_8modos_v08_550brutas.csv](docs/03_processamento_de_imagem/dados/02_jpegdraw_8modos_v08_550brutas.csv) | Comparativo experimental entre os 8 modos `JPEGDraw()` sob o modelo `v08` (`91,09%` limpo e `89,41%` em `val/` no Modo 7). |
+| [04_BENCHMARK_PSRAM80MHZ_V08_LIMPO_550.md](docs/05_testes_de_desempenho/04_BENCHMARK_PSRAM80MHZ_V08_LIMPO_550.md) | [04_psram80mhz_v08_limpo_550.csv](docs/05_testes_de_desempenho/dados/04_psram80mhz_v08_limpo_550.csv) | Salto de silício da Fase 1 (`v08` em Flash + PSRAM 80 MHz DDR + `-O2` + BoxAcc 8B + `WIFI_PS_NONE`): redução de `336,3 ms` para `283,4 ms` (`-52,9 ms`) e `89,82%` nas 550 amostras limpas. |
+| [02_BENCHMARK_PIPELINE_DUAL_CORE_V07_550.md](docs/05_testes_de_desempenho/02_BENCHMARK_PIPELINE_DUAL_CORE_V07_550.md) | [02_pipeline_dual_core_v07_550.csv](docs/05_testes_de_desempenho/dados/02_pipeline_dual_core_v07_550.csv) | Análise do Macro-Pipeline assíncrono FreeRTOS (Core 0 + Core 1) com *Double Buffering* em PSRAM (`+34%` de vazão no lote, `82,55%` `v07`). |
+| [RELATORIO_COMPARATIVO_JPEGDRAW.md](docs/03_processamento_de_imagem/02_BENCHMARK_8_MODOS_JPEGDRAW_MODELO_V07.md) | [resultado_comparativo_jpegdraw.csv](docs/03_processamento_de_imagem/dados/01_jpegdraw_8modos_v07_550brutas.csv) | Diagnóstico do viés sistemático de truncamento (-2,90 LSB) presente no método legado RGB565. |
+| [RELATORIO_DESEMPENHO.md](docs/05_testes_de_desempenho/01_BENCHMARK_BASELINE_SINGLE_CORE_V07_550.md) | [resultado_inferencia.csv](docs/05_testes_de_desempenho/dados/01_baseline_single_core_v07_550.csv) | Medições da linha de base inicial do modelo v07. |
 
 ---
 
 ## 6. Co-Simulação Hardware-in-the-Loop (HIL) MAVLink e Mapas SIG
 
-Para atestar a viabilidade do sistema como carga útil de sensoriamento remoto agrícola (**Nível de Maturidade Tecnológica - TRL 6/7**), desenvolveu-se uma infraestrutura de co-simulação localizada no diretório [scripts/](file:///home/victor/projects/sugarcane/scripts/):
+Para atestar a viabilidade do sistema como carga útil de sensoriamento remoto agrícola (**Nível de Maturidade Tecnológica - TRL 6/7**), desenvolveu-se uma infraestrutura de co-simulação localizada no diretório [scripts/](scripts/):
 
-* **Simulador HIL MAVLink ([scripts/hil_mavlink_simulator.py](file:///home/victor/projects/sugarcane/scripts/hil_mavlink_simulator.py)):**
+* **Simulador HIL MAVLink ([scripts/hil_mavlink_simulator.py](scripts/hil_mavlink_simulator.py)):**
   * Reproduz o perfil de missão de um quadricóptero autônomo sobrevoando um talhão de 50 hectares (velocidade de 5,0 m/s a 15 metros de altitude AGL).
   * Envia pacotes MAVLink (`HEARTBEAT`, `GLOBAL_POSITION_INT`, `ATTITUDE`) via porta UDP 14550 para estações de controle em terra (QGroundControl / Mission Planner).
   * Executa a rotina operacional de parada momentânea para captura estável de imagem (*Pause-and-Classify*), transmitindo as amostras ao ESP32-S3 via WebSocket e registrando os diagnósticos georreferenciados.
-* **Gerador Cartográfico de Infestação ([scripts/generate_infestation_heatmaps.py](file:///home/victor/projects/sugarcane/scripts/generate_infestation_heatmaps.py)):**
-  * Processa a série temporal de telemetria e gera os produtos cartográficos arquivados em [docs/heatmaps/](file:///home/victor/projects/sugarcane/docs/06_simulacao_hil_e_sig/mapas_e_dados/):
+* **Gerador Cartográfico de Infestação ([scripts/generate_infestation_heatmaps.py](scripts/generate_infestation_heatmaps.py)):**
+  * Processa a série temporal de telemetria e gera os produtos cartográficos arquivados em [docs/heatmaps/](docs/06_simulacao_hil_e_sig/mapas_e_dados/):
     * `mapa_infestacao_talhao_2d.png`: Painel geral com interpolação contínua (KDE 2D) e zonas de severidade.
     * `mapa_foco_carvao_smut.png` e `mapa_foco_ferrugem_brownrust.png`: Mapas de calor temáticos para doenças de quarentena fitossanitária crítica.
     * `mapa_calor_interativo.html`: Painel interativo com base cartográfica OpenStreetMap / Leaflet.
@@ -227,7 +227,7 @@ sugarcane/
 
 ## 8. Procedimentos de Execução
 
-Orientações detalhadas de bancada podem ser consultadas em [GUIA_DE_USO.md](file:///home/victor/projects/sugarcane/docs/01_visao_geral/04_GUIA_DE_USO_E_OPERACAO.md). Os passos operacionais essenciais são descritos a seguir:
+Orientações detalhadas de bancada podem ser consultadas em [GUIA_DE_USO.md](docs/01_visao_geral/04_GUIA_DE_USO_E_OPERACAO.md). Os passos operacionais essenciais são descritos a seguir:
 
 ### Compilação e Gravação do Firmware (PlatformIO)
 ```bash
@@ -266,9 +266,9 @@ python scripts/generate_infestation_heatmaps.py
 
 ## 9. Produção Acadêmica e Trabalho de Conclusão de Curso (TCC)
 
-Todo o arcabouço metodológico, modelagem matemática e resultados empíricos estão consolidados na monografia mantida no diretório [tcc/](file:///home/victor/projects/sugarcane/tcc):
-* **Monografia Acadêmica Completa:** [tcc/main_standalone.pdf](file:///home/victor/projects/sugarcane/tcc/main_standalone.pdf) (Documento estruturado conforme as normas da ABNT).
-* **Artigo Científico:** [tcc/artigo_ifpe.pdf](file:///home/victor/projects/sugarcane/tcc/artigo_ifpe.pdf) (Síntese no formato padrão de periódicos e conferências).
+Todo o arcabouço metodológico, modelagem matemática e resultados empíricos estão consolidados na monografia mantida no diretório [tcc/](tcc):
+* **Monografia Acadêmica Completa:** [tcc/main_standalone.pdf](tcc/main_standalone.pdf) (Documento estruturado conforme as normas da ABNT).
+* **Artigo Científico:** [tcc/artigo_ifpe.pdf](tcc/artigo_ifpe.pdf) (Síntese no formato padrão de periódicos e conferências).
 * **Capítulos Estruturantes:**
   1. [tcc/capitulos/01_introducao.tex](tcc/capitulos/01_introducao.tex): Contextualização socioeconômica da agroindústria sucroalcooleira e objetivos.
   2. [tcc/capitulos/02_fundamentacao_teorica.tex](tcc/capitulos/02_fundamentacao_teorica.tex): Convoluções separáveis, quantização INT8, TinyML e arquitetura ESP32-S3.
