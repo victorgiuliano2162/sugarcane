@@ -13,6 +13,9 @@
 #include "tensorflow/lite/micro/micro_interpreter.h"
 #include "tensorflow/lite/micro/micro_mutable_op_resolver.h"
 #include "tensorflow/lite/micro/schema/schema_generated.h"
+#ifdef ENABLE_TFLM_PROFILER
+#include "tensorflow/lite/micro/micro_profiler_interface.h"
+#endif
 
 // ============================================================================
 // [IMPLEMENTAÇÃO: HEADERS ESP-NN PARA SCRATCH EM SRAM E DUAL-CORE (v11)]
@@ -62,6 +65,52 @@ static float s_top_score = 0.95f;
 static uint32_t s_last_inference_ms = 0;
 
 static SemaphoreHandle_t s_classifier_mutex = nullptr;
+
+#ifdef ENABLE_TFLM_PROFILER
+class SugarcaneOpProfiler : public tflite::MicroProfilerInterface {
+ public:
+  static constexpr int kMaxEvents = 128;
+  struct Event {
+    const char* tag;
+    int64_t start_us;
+    int64_t dur_us;
+  };
+  Event events[kMaxEvents];
+  int count = 0;
+
+  void Reset() { count = 0; }
+
+  uint32_t BeginEvent(const char* tag) override {
+    if (count >= kMaxEvents) return (uint32_t)kMaxEvents;
+    int idx = count++;
+    events[idx].tag = tag;
+    events[idx].start_us = esp_timer_get_time();
+    events[idx].dur_us = 0;
+    return (uint32_t)idx;
+  }
+
+  void EndEvent(uint32_t event_handle) override {
+    if (event_handle < (uint32_t)kMaxEvents) {
+      events[event_handle].dur_us = esp_timer_get_time() - events[event_handle].start_us;
+    }
+  }
+
+  void DumpReport() const {
+    int64_t total_us = 0;
+    for (int i = 0; i < count; i++) total_us += events[i].dur_us;
+    ESP_LOGI(TAG, "=== TFLM MICROPROFILER (%d ops, soma=%.2f ms) ===", count, total_us / 1000.0);
+    for (int i = 0; i < count; i++) {
+      ESP_LOGI(TAG, "OP[%02d] %-20s : %7lld us (%5.2f%%)",
+               i, events[i].tag ? events[i].tag : "?",
+               (long long)events[i].dur_us,
+               total_us > 0 ? (100.0 * events[i].dur_us / total_us) : 0.0);
+    }
+    ESP_LOGI(TAG, "=== FIM TFLM MICROPROFILER ===");
+  }
+};
+static SugarcaneOpProfiler s_op_profiler;
+static int s_profiler_runs = 0;
+#endif
 
 // ============================================================================
 // [IMPLEMENTAÇÃO: BUFFERS DEDICADOS EM SRAM INTERNA PARA TILE-BATCHING ESP-NN]
@@ -163,9 +212,15 @@ static bool load_model_locked(const char* rel_path) {
     }
 
     memset(tensor_arena, 0, kTensorArenaSize);
+#ifdef ENABLE_TFLM_PROFILER
+    interpreter = new (s_interpreter_storage) tflite::MicroInterpreter(
+        model, s_resolver, tensor_arena, kTensorArenaSize, nullptr, &s_op_profiler
+    );
+#else
     interpreter = new (s_interpreter_storage) tflite::MicroInterpreter(
         model, s_resolver, tensor_arena, kTensorArenaSize
     );
+#endif
 
     if (interpreter->AllocateTensors() != kTfLiteOk) {
         ESP_LOGE(TAG, "AllocateTensors() falhou para %s (arena=%u KB)", full_path, (unsigned)(kTensorArenaSize / 1024));
@@ -309,6 +364,9 @@ bool classifier_run(uint32_t decode_time_ms, float chip_temp_c) {
     }
 
     unsigned long start_time = esp_timer_get_time() / 1000;
+#ifdef ENABLE_TFLM_PROFILER
+    s_op_profiler.Reset();
+#endif
 
     if (interpreter->Invoke() != kTfLiteOk) {
         snprintf(result_json, sizeof(result_json), "{\"status\":\"erro\",\"mensagem\":\"Falha no classificador\"}");
@@ -317,6 +375,13 @@ bool classifier_run(uint32_t decode_time_ms, float chip_temp_c) {
 
     unsigned long end_time = esp_timer_get_time() / 1000;
     s_last_inference_ms = (uint32_t)(end_time - start_time);
+#ifdef ENABLE_TFLM_PROFILER
+    if (s_profiler_runs < 3) {
+        s_profiler_runs++;
+        ESP_LOGI(TAG, "[PROFILER RUN %d] Total Invoke=%lu ms", s_profiler_runs, s_last_inference_ms);
+        s_op_profiler.DumpReport();
+    }
+#endif
 
     size_t psram_free = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
     size_t sram_free  = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);

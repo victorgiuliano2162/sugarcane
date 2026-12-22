@@ -365,12 +365,13 @@ extern "C" void app_main() {
         }
 
 
-        //TODO revisar pinned core task
+        // Afinidade fixa validada empiricamente (05/12/2026): vence SMP livre por 11,7% a 13,3%.
+        // Stacks dimensionadas via Suite T6 (M2.3) com folga >= 40% sobre o pico real.
         // Core 0: Descompressão JPEG (Prioridade 5)
-        xTaskCreatePinnedToCore(decode_task, "decode_task", 8192, NULL, 5, NULL, 0);
+        xTaskCreatePinnedToCore(decode_task, "decode_task", 5120, NULL, 5, NULL, 0);
 
         // Core 1: Rede Neural TFLite Micro (Prioridade 5)
-        xTaskCreatePinnedToCore(inference_task, "inference_task", 8192, NULL, 5, NULL, 1);
+        xTaskCreatePinnedToCore(inference_task, "inference_task", 6144, NULL, 5, NULL, 1);
 
         // Core 0: Telemetria Oportunista (Prioridade 1 - só roda quando ocioso)
         xTaskCreatePinnedToCore(telemetry_task, "telemetry_task", 4096, NULL, 1, NULL, 0);

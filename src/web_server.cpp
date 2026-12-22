@@ -624,13 +624,13 @@ static const char* task_state_str(eTaskState st) {
 
 static size_t lookup_known_task_stack_bytes(const char* name) {
     if (!name) return 0;
-    if (strcmp(name, "inference_task") == 0) return 8192;
-    if (strcmp(name, "decode_task") == 0)    return 8192;
+    if (strcmp(name, "inference_task") == 0) return 6144;
+    if (strcmp(name, "decode_task") == 0)    return 5120;
     if (strcmp(name, "esp_nn_worker") == 0)  return 8192;
-    if (strcmp(name, "httpd") == 0)          return 10240;
+    if (strcmp(name, "httpd") == 0)          return 7168;
     if (strcmp(name, "telemetry_task") == 0) return 4096;
     if (strcmp(name, "wifi_conn_task") == 0) return 4096;
-    if (strcmp(name, "gps_task") == 0)       return 3072;
+    if (strcmp(name, "gps_task") == 0)       return 2560;
 #ifdef CONFIG_ESP_MAIN_TASK_STACK_SIZE
     if (strcmp(name, "main") == 0)           return CONFIG_ESP_MAIN_TASK_STACK_SIZE;
 #endif
@@ -827,7 +827,7 @@ void web_server_start() {
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.task_priority = 2;          // BAIXA PRIORIDADE: Protege o pipeline de IA (prioridade 5)
     config.core_id = 0;                // Fixado no Core 0 (Wi-Fi + Decode)
-    config.stack_size = 10240;
+    config.stack_size = 7168;
     config.max_open_sockets = 7;
     config.max_uri_handlers = 16;
     config.lru_purge_enable = true;    // Reciclagem automática de sockets inativos

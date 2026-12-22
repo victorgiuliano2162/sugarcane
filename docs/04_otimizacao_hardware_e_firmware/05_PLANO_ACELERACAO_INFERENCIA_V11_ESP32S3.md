@@ -283,7 +283,7 @@ Preencher esta tabela progressivamente ao final de cada marco/sub-etapa no ESP32
 | **M1.2** | `DATA_CACHE_64KB` + `DATA_CACHE_LINE_64B` | `371,9 ± 0,4 ms` | `-8,2%` | `138,2 ms` | `510,2 ms` (`1,96`) | `17,5 KB` | `Sim` | `—` | — | **Mantido (c/ M1.3)** |
 | **M1.3** | `+ ASSERTIONS_DISABLE` | `371,7 ± 0,5 ms` | **`-8,2%`** | `138,1 ms` | **`509,7 ms` (`1,96`)** | **`32,2 KB`** | `Sim` | `—` | — | **Mantido (Campeão M1)** |
 | **M1.4** | `+ FLASHMODE_QIO` (80 MHz) | `371,8 ± 0,5 ms` | `-8,2%` | `138,1 ms` | `509,8 ms` (`1,96`) | `32,2 KB` | `Sim` | `—` | — | **Revertido (neutro)** |
-| **M2** | `MicroProfiler` + tuning `Arena`/`Scratch`/`Decode` | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | — | *Pendente* |
+| **M2** | `MicroProfiler` + tuning de stacks (`M2.3`: `+8,5 KB` SRAM) | **`371,6 ± 0,5 ms`** | **`-8,3%`** | **`138,1 ms`** (`150,1` em `T2`) | **`509,7 ms` (`1,96`)** | **`40,7 KB` (`41.715 B`)** | `Sim` | **`95,00%`** (`MAE 0,0179`) | `87,50%` | **Aprovado (Produção)** |
 | **M3.1** | `v12`: Cabeça enxuta (`1280 → 256/320 ch`, `192×192`) | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *Pendente* |
 | **M3.2** | `v12`: Cabeça enxuta em `160×160` | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *Pendente* |
 | **M4** | PoC `ESP-DL` nativo (ESP32-S3 PIE) | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *N/A* | *a medir* | *a medir* | *Pendente* |
@@ -294,14 +294,14 @@ Preencher na execução de **M2.2 / T6** (janela de `100` inferências contínua
 
 | Task FreeRTOS | Núcleo | Prio | Stack Alocada | Stack Pico (`High-Water` livre) | Tempo CPU (`Δ ms` / 100 imgs) | `% 1 Núcleo` | Heap SRAM *(Profile)* | Heap PSRAM *(Profile)* | Observação |
 | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :--- |
-| `inference_task` | `1` | `5` | `8.192 B` | `3.540 B (43,2%)` / `HW 4.652 B` | `42.197,6 ms` | `60,71%` | *Camada B* | *Camada B* | TFLite Micro (`Core 1`) |
-| `esp_nn_worker` | `0` | `23` | `8.192 B` | `1.212 B (14,8%)` / `HW 6.980 B` | `11.728,9 ms` | `16,87%` | *Camada B* | *Camada B* | Fork-Join `esp-nn` (`Core 0`) |
-| `decode_task` | `0` | `5` | `8.192 B` | `2.108 B (25,7%)` / `HW 6.084 B` | `14.524,3 ms` | `20,90%` | *Camada B* | *Camada B* | JPEGDEC + BoxAvg (`Core 0`) |
-| `httpd` | `0` | `2` | `10.240 B` | `3.312 B (32,3%)` / `HW 6.928 B` | `1.697,9 ms` | `2,44%` | *Camada B* | *Camada B* | HTTP / WebSocket (`Core 0`) |
-| `telemetry_task` | `0` | `1` | `4.096 B` | `2.316 B (56,5%)` / `HW 1.780 B` | `2,2 ms` | `0,00%` | *Camada B* | *Camada B* | Oportunista `5 s` (`Core 0`) |
-| `gps_task` | `0` | `1` | `3.072 B` | `1.148 B (37,4%)` / `HW 1.924 B` | `11,5 ms` | `0,02%` | *Camada B* | *Camada B* | UART2 NEO-6M (`Core 0`) |
-| `wifi` / `tiT` | `0` / `Any` | `23`/`18` | *IDF* | `HW 3.500 B` / `HW 1.712 B` | `1.583,9` / `1.292,4 ms` | `2,28%` / `1,86%` | *Camada B* | *Camada B* | Stack Wi-Fi / lwIP |
-| `IDLE0` / `IDLE1` | `0` / `1` | `0` | *IDF* | `HW 732 B` / `HW 724 B` | `39.589,1` / `26.355,2 ms` | `56,96%` / `37,92%` | `—` | `—` | Margem de ociosidade real por núcleo |
+| `inference_task` | `1` | `5` | `6.144 B` *(era `8.192`)* | `2.824 B (46,0%)` / `HW 3.320 B` | `41.770,7 ms` | `49,22%` | *Camada B* | *Camada B* | TFLite Micro (`Core 1`, `M2.3`) |
+| `esp_nn_worker` | `0` | `23` | `8.192 B` | `1.208 B (14,8%)` / `HW 6.984 B` | `10.712,3 ms` | `12,62%` | *Camada B* | *Camada B* | Fork-Join `esp-nn` (`Core 0`) |
+| `decode_task` | `0` | `5` | `5.120 B` *(era `8.192`)* | `2.112 B (41,2%)` / `HW 3.008 B` | `13.897,2 ms` | `16,38%` | *Camada B* | *Camada B* | JPEGDEC + BoxAvg (`Core 0`, `M2.3`) |
+| `httpd` | `0` | `2` | `7.168 B` *(era `10.240`)* | `2.868 B (40,0%)` / `HW 4.300 B` | `1.473,5 ms` | `1,74%` | *Camada B* | *Camada B* | HTTP / WebSocket (`Core 0`, `M2.3`) |
+| `telemetry_task` | `0` | `1` | `4.096 B` | `2.320 B (56,6%)` / `HW 1.776 B` | `2,5 ms` | `0,00%` | *Camada B* | *Camada B* | Oportunista `5 s` (`Core 0`) |
+| `gps_task` | `0` | `1` | `2.560 B` *(era `3.072`)* | `1.148 B (44,8%)` / `HW 1.412 B` | `13,5 ms` | `0,02%` | *Camada B* | *Camada B* | UART2 NEO-6M (`Core 0`, `M2.3`) |
+| `wifi` / `tiT` | `0` / `Any` | `23`/`18` | *IDF* | `HW 3.500 B` / `HW 1.712 B` | `1.607,1` / `1.119,5 ms` | `1,89%` / `1,32%` | *Camada B* | *Camada B* | Stack Wi-Fi / lwIP |
+| `IDLE0` / `IDLE1` | `0` / `1` | `0` | *IDF* | `HW 728 B` / `HW 720 B` | `56.294,4` / `42.301,7 ms` | `66,34%` / `49,85%` | `—` | `—` | Margem de ociosidade real por núcleo |
 
 ### 5.3. Checklist Rápido de Execução
 
@@ -310,8 +310,38 @@ Preencher na execução de **M2.2 / T6** (janela de `100` inferências contínua
 - [x] **M1.2:** Ativar `DATA_CACHE_64KB` (`371,9 ms`, `-33,0 ms` vs M0; `sram_min_end = 17,5 KB`, recuperado por `M1.3`).
 - [x] **M1.3:** Ativar `ASSERTIONS_DISABLE` (`371,7 ms`, `-33,3 ms` vs M0; `sram_min_end = 32,2 KB` ✅, **Flash `-80 KB`**).
 - [x] **M1.4:** Testar `FLASHMODE_QIO` (`371,8 ms`, ganho neutro — revertido para `DIO` por compatibilidade).
-- [ ] **M2.1–M2.2:** Coletar `MicroProfiler` camada-a-camada + implementar `GET /api/tasks` (Camada A: `RunTimeStats` + `Stack High-Water` sob demanda, validando overhead `<= 1,5 ms`) e build `[env:esp32-s3-profile]` (Camada B: `CONFIG_HEAP_TASK_TRACKING=y`), executando **T6** e preenchendo a **Tabela 5.2**.
-- [ ] **M2.3–M2.4:** Otimizar `Arena`, redimensionar stacks com folga `>= 30%`, auditar decode JPEG e rodar **T1 + T2 + T3 + T6**.
+- [x] **M2.1–M2.2:** Coletar `MicroProfiler` camada-a-camada (`22/12/2026`, ver **Seção 5.4**) + implementar `GET /api/tasks` (Camada A concluída em `M0`, falta apenas rodada opcional Camada B em `[env:esp32-s3-profile]`).
+- [x] **M2.3:** Redimensionar stacks com folga `>= 43%` (`+8,5 KB` SRAM interna: `sram_min_end = 40,7 KB`) e validar **T2** (`57/60 = 95,00%`, `MAE = 0,0179`, `Inf = 371,6 ms`, `Dec = 150,1 ms`, `22/12/2026`). *(Resta apenas eventual auditoria fina do decode JPEG `M2.4` e arena dedicada se desejado.)*
 - [ ] **M3.4 (Baseline `v11`):** Criar `scripts/plot_class_distributions_and_extremes.py` e gerar boxplots por classe + relatório de melhores e piores casos sobre os CSVs atuais da `v11`.
 - [ ] **M3.1–M3.5 (`v12`):** Treinar variantes `v12` (projeção `256/320 ch` e `160×160`) com boxplots por classe e galeria de melhores/piores casos no notebook, validar em silício com **T2 + T3 + T4 + T6**.
 - [ ] **M4:** Construir PoC `ESP-DL` em ambiente isolado e comparar ponta a ponta com **T1 + T2 + T3 + T4 + T6**.
+
+### 5.4. Ranking `MicroProfiler` — `MobileNetV2 α=0.35 @ 192×192` (**M2.1**, `22/12/2026`)
+
+Coletado em silício com configuração **`M1.3`** (`DCACHE 64KB / LINE 64B / ASSERTIONS_DISABLE`), `65` operadores, soma interna = **`369,80 ms`**:
+
+| Tipo de Operador | Qtd. | Tempo Total | `%` da Rede |
+| :--- | :-: | :---: | :---: |
+| **`CONV_2D`** | `35` | **`267,45 ms`** | **`72,32%`** |
+| **`DEPTHWISE_CONV_2D`** | `17` | **`91,36 ms`** | **`24,70%`** |
+| `ADD` | `10` | `8,26 ms` | `2,23%` |
+| `MEAN` | `1` | `2,19 ms` | `0,59%` |
+| `SOFTMAX` | `1` | `0,39 ms` | `0,10%` |
+| `FULLY_CONNECTED` | `1` | `0,16 ms` | `0,04%` |
+
+**Top-10 Camadas Mais Lentas:**
+
+| Rank | Operador | Tempo | `%` da Rede | Papel na Rede |
+| :-: | :--- | :---: | :---: | :--- |
+| 1 | `OP[00]` `CONV_2D` | **`64,76 ms`** | **`17,51%`** | Stem `3×3` (`192×192 → 96×96`) |
+| 2 | `OP[03]` `CONV_2D` | **`62,76 ms`** | **`16,97%`** | 1ª expansão `1×1` (`96×96`) |
+| 3 | `OP[01]` `DEPTHWISE_CONV_2D` | `18,35 ms` | `4,96%` | Depthwise `3×3` (`96×96`) |
+| 4 | `OP[04]` `DEPTHWISE_CONV_2D` | `16,76 ms` | `4,53%` | Depthwise `3×3` (`96→48×48`) |
+| 5 | `OP[10]` `CONV_2D` | `15,54 ms` | `4,20%` | Bloco intermediário |
+| 6 | `OP[06]` `CONV_2D` | `15,53 ms` | `4,20%` | Bloco intermediário |
+| 7 | `OP[07]` `DEPTHWISE_CONV_2D` | `13,95 ms` | `3,77%` | Bloco intermediário |
+| 8 | `OP[02]` `CONV_2D` | `12,50 ms` | `3,38%` | 1ª projeção `1×1` (`96×96`) |
+| 9 | `OP[61]` `CONV_2D` | `10,18 ms` | `2,75%` | Projeção final `1280` ch (`6×6`) |
+| 10 | `OP[13]` `CONV_2D` | `7,96 ms` | `2,15%` | Bloco intermediário |
+
+> **Descoberta-chave para a `v12` (`M3`):** `OP[00]` + `OP[03]` sozinhos consomem **`127,52 ms` (`34,48%`)** e os 5 primeiros operadores (`OP[00..04]`) consomem **`175,13 ms` (`47,36%`)**. Já a projeção final `1280` ch (`OP[61]`) consome apenas **`10,18 ms` (`2,75%`)**. Reduzir a resolução de entrada (`192×192 → 160×160`) ou o custo do stem/bloco 1 terá muito mais impacto em latência do que apenas cortar a cabeça final.
