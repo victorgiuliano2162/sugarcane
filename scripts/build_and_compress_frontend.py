@@ -52,10 +52,6 @@ def compress_and_export():
             gz_size = os.path.getsize(dst_gz_file)
             total_gz += gz_size
 
-            # Também salva o arquivo descompactado como fallback se necessário
-            dst_raw_file = TARGET_WWW_DIR / rel_path
-            shutil.copy2(src_file, dst_raw_file)
-
             ratio = (1 - gz_size / orig_size) * 100
             print(f"  -> {rel_path}: {orig_size / 1024:.1f} KB -> {gz_size / 1024:.1f} KB.gz (-{ratio:.1f}%)")
 

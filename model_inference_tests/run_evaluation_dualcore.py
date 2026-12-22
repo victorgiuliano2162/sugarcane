@@ -10,8 +10,9 @@ from collections import defaultdict
 import websockets
 
 ESP32_WS_URL = "ws://192.168.1.44/ws"
-DATASET_BASE = "/home/victor/Documents/datasets/Sugarcane leaf image dataset-20261106T004142Z-1-001/Sugarcane leaf image dataset"
-OUTPUT_DIR = "/home/victor/projects/sugarcane/docs/05_testes_de_desempenho"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATASET_BASE = os.environ.get("SUGARCANE_D2_ROOT", "/home/victor/Documents/datasets/Sugarcane leaf image dataset-20261106T004142Z-1-001/Sugarcane leaf image dataset")
+OUTPUT_DIR = os.environ.get("SUGARCANE_OUT_DIR", os.path.join(REPO_ROOT, "docs", "05_testes_de_desempenho"))
 CSV_PATH = os.path.join(OUTPUT_DIR, "dados", "02_pipeline_dual_core_v07_550.csv")
 REPORT_PATH = os.path.join(OUTPUT_DIR, "02_BENCHMARK_PIPELINE_DUAL_CORE_V07_550.md")
 

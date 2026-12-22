@@ -60,10 +60,11 @@
 
 ## 5. Destaques Comparativos de Engenharia (Decisão Pareto N16R8)
 
-### 🏆 Destaque Tempo Real Embarcado (`<= 550 ms`): `MobileNetV2 (α=0.35 @ 224×224 — Grid 7×7)`
-- **Subpasta:** `04_mobilenetv2_a035_224x224_boxavg_4stage_cleancooldown_qat_ce_int8`
-- **Teste Cego Int8:** Top-1 **`90.16%`** | F1-Macro **`88.93%`** | Top-2 **`97.28%`** | ECE **`1.49%`**
-- **Hardware N16R8:** Flash `617.4 KB` | Arena `1152 KB` | Latência `~497 ms` (`2.01 FPS`) | NetScore `64.4 dB`
+### 🏆 Destaque Tempo Real Embarcado (`<= 550 ms` no silício real): `MobileNetV2 (α=0.35 @ 192×192 — Grid 6×6)`
+- **Subpasta:** `01_mobilenetv2_a035_192x192_boxavg_4stage_cleancooldown_qat_ce_int8`
+- **Teste Cego Int8 (Colab):** Top-1 `89.90%` | F1-Macro `88.77%` | Top-2 `96.70%` | ECE `1.20%`
+- **Hardware N16R8 (silício real `P1`):** Flash `617.4 KB` | Arena `642 KB` | Inferência **`404.8 ± 1.0 ms`** (`544.3 ms` ciclo) | `D2-B1 = 21.00%` | `AUROC OOD = 67.85%`
+- *(Nota: na saída original do notebook, o modelo `04` (`α=0.35 @ 224×224`) havia sido copiado para `CAMPEAO_TEMPO_REAL_int8.tflite` por causa da estimativa teórica `~497 ms <= 550 ms`. Após a medição em silício real mostrar `552.4 ms` no `04` contra `404.8 ms` no `01`, o alias `CAMPEAO_TEMPO_REAL_int8.tflite` e `.h` foi atualizado para o modelo `01` em `2026-12-18`.)*
 
 ### 🏆 Destaque Acurácia Absoluta N16R8 (16 MB Flash / 8 MB PSRAM): `MobileNetV2 (α=0.35 @ 224×224 — Grid 7×7)`
 - **Subpasta:** `04_mobilenetv2_a035_224x224_boxavg_4stage_cleancooldown_qat_ce_int8`

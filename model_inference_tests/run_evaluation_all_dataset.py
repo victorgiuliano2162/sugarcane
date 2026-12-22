@@ -27,10 +27,11 @@ from collections import defaultdict
 import websockets
 
 DEFAULT_ESP32_WS_URL = "ws://192.168.1.19/ws"
-PRIMARY_BASE = "/home/victor/Documents/datasets/Sugarcane leaf image dataset-20261106T004142Z-1-001/Sugarcane leaf image dataset"
-ARCHIVE_BASE = "/home/victor/Documents/sugar-cane/archive"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PRIMARY_BASE = os.environ.get("SUGARCANE_D2_ROOT", "/home/victor/Documents/datasets/Sugarcane leaf image dataset-20261106T004142Z-1-001/Sugarcane leaf image dataset")
+ARCHIVE_BASE = os.environ.get("SUGARCANE_D3_ROOT", "/home/victor/Documents/sugar-cane/archive")
 
-OUTPUT_DIR = "/home/victor/projects/sugarcane/docs/05_testes_de_desempenho"
+OUTPUT_DIR = os.environ.get("SUGARCANE_OUT_DIR", os.path.join(REPO_ROOT, "docs", "05_testes_de_desempenho"))
 DEFAULT_CSV_PATH = os.path.join(OUTPUT_DIR, "dados", "05_dataset_completo_9269.csv")
 DEFAULT_REPORT_PATH = os.path.join(OUTPUT_DIR, "05_BENCHMARK_EXAUSTIVO_DATASET_COMPLETO_9269.md")
 

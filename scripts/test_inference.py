@@ -15,33 +15,52 @@ import os
 import glob
 import time
 import json
+import asyncio
 import argparse
 
-MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "model_mbnet_int8.tflite")
+DEFAULT_MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "model_mbnet_int8.tflite")
 
-LABELS = [
+LABELS_V11 = [
+    "BacterialBlights", "Healthy", "Mosaic", "RedRot", "Rust", "Yellow"
+]
+
+LABELS_V08 = [
     "Banded Chlorosis", "Brown Spot", "BrownRust", "Dried Leaves",
     "Grassy shoot", "Healthy Leaves", "Pokkah Boeng", "Sett Rot",
     "Viral Disease", "Yellow Leaf", "smut"
 ]
 
-def load_model():
-    try:
-        import tflite_runtime.interpreter as tflite
-    except ImportError:
-        try:
-            import tensorflow.lite as tflite
-        except ImportError:
-            print("Erro: instale tflite-runtime ou tensorflow (pip install tflite-runtime Pillow numpy)")
-            sys.exit(1)
+def resolve_labels(num_classes):
+    if num_classes == len(LABELS_V11):
+        return LABELS_V11
+    if num_classes == len(LABELS_V08):
+        return LABELS_V08
+    return [f"Class_{i}" for i in range(num_classes)]
 
-    if not os.path.isfile(MODEL_PATH):
-        raise FileNotFoundError(f"Modelo não encontrado em: {MODEL_PATH}")
-    interpreter = tflite.Interpreter(model_path=MODEL_PATH)
+def load_model(model_path=DEFAULT_MODEL_PATH):
+    interpreter_cls = None
+    for loader in (
+        lambda: __import__("ai_edge_litert.interpreter", fromlist=["Interpreter"]).Interpreter,
+        lambda: __import__("tflite_runtime.interpreter", fromlist=["Interpreter"]).Interpreter,
+        lambda: __import__("tensorflow.lite", fromlist=["Interpreter"]).Interpreter,
+    ):
+        try:
+            interpreter_cls = loader()
+            break
+        except ImportError:
+            continue
+
+    if interpreter_cls is None:
+        print("Erro: instale ai-edge-litert, tflite-runtime ou tensorflow (pip install ai-edge-litert Pillow numpy)")
+        sys.exit(1)
+
+    if not os.path.isfile(model_path):
+        raise FileNotFoundError(f"Modelo não encontrado em: {model_path}")
+    interpreter = interpreter_cls(model_path=model_path)
     interpreter.allocate_tensors()
     return interpreter
 
-def preprocess_box_avg(image_path, target_size=(160, 160)):
+def preprocess_box_avg(image_path, target_size=(224, 224)):
     """
     Pré-processamento com Box Averaging (Image.Resampling.BOX).
     Garante paridade matemática com interpolation='area' do Keras e com a Opção C
@@ -62,7 +81,9 @@ def classify_local(interpreter, image_path):
     input_details = interpreter.get_input_details()
     output_details = interpreter.get_output_details()
 
-    input_tensor = preprocess_box_avg(image_path)
+    in_shape = input_details[0]['shape']
+    target_h, target_w = int(in_shape[1]), int(in_shape[2])
+    input_tensor = preprocess_box_avg(image_path, target_size=(target_w, target_h))
 
     start_time = time.perf_counter()
     interpreter.set_tensor(input_details[0]['index'], input_tensor)
@@ -70,14 +91,21 @@ def classify_local(interpreter, image_path):
     output_data = interpreter.get_tensor(output_details[0]['index'])[0]
     elapsed_ms = (time.perf_counter() - start_time) * 1000.0
 
-    scale = output_details[0]['quantization_parameters']['scales'][0]
-    zero_point = output_details[0]['quantization_parameters']['zero_points'][0]
+    q_params = output_details[0].get('quantization_parameters', {})
+    scales = q_params.get('scales', [])
+    zero_points = q_params.get('zero_points', [])
+    if len(scales) > 0 and len(zero_points) > 0:
+        scale = float(scales[0])
+        zero_point = int(zero_points[0])
+    else:
+        scale, zero_point = output_details[0]['quantization']
 
     # Conversão INT8 para float (0.0 a 1.0)
     scores = (output_data.astype(np.float32) - zero_point) * scale
     scores = np.clip(scores, 0.0, 1.0)
 
-    results = [(LABELS[i], float(scores[i])) for i in range(len(LABELS))]
+    labels = resolve_labels(len(scores))
+    results = [(labels[i], float(scores[i])) for i in range(len(labels))]
     results.sort(key=lambda x: x[1], reverse=True)
     return results, elapsed_ms
 
@@ -103,18 +131,22 @@ def main():
     parser = argparse.ArgumentParser(description="Classificador Foliar de Cana-de-Açúcar (Local ou ESP32-S3)")
     parser.add_argument("target", nargs="?", default="", help="Caminho do arquivo de imagem ou pasta de imagens")
     parser.add_argument("--esp32", default="", help="Endereço IP da placa ESP32-S3 (ex: 192.168.1.19)")
+    parser.add_argument("--model", default=DEFAULT_MODEL_PATH, help="Caminho do arquivo .tflite para inferência local")
     parser.add_argument("--limit", type=int, default=10, help="Limite de imagens a processar se for pasta (default: 10)")
     args = parser.parse_args()
 
     # Seleção de alvo padrão
     target = args.target
     if not target:
-        sample_cand = "/home/victor/Documents/datasets/Sugarcane leaf image dataset-20261106T004142Z-1-001/Sugarcane leaf image dataset/Healthy Leaves"
+        sample_cand = os.environ.get(
+            "SUGARCANE_SAMPLE_DIR",
+            "/home/victor/Documents/datasets/Sugarcane Plant Diseases Dataset/Sugarcane_leafs/Healthy",
+        )
         if os.path.exists(sample_cand):
             target = sample_cand
             print(f"[INFO] Nenhum caminho informado. Usando pasta padrão: {target}\n")
         else:
-            print("Uso: python scripts/test_inference.py <caminho_imagem_ou_pasta> [--esp32 IP]")
+            print("Uso: python scripts/test_inference.py <caminho_imagem_ou_pasta> [--esp32 IP] [--model CAMINHO.tflite]")
             sys.exit(1)
 
     if os.path.isdir(target):
@@ -129,7 +161,6 @@ def main():
         sys.exit(1)
 
     if args.esp32:
-        import asyncio
         print("=" * 72)
         print(f" CLASSIFICAÇÃO DIRETA NO HARDWARE ESP32-S3 (ws://{args.esp32}/ws)")
         print(f" Modo: Decodificação JPEG e Inferência TFLite Micro em C++")
@@ -154,9 +185,12 @@ def main():
             except Exception as e:
                 print(f"\nArquivo: {img_name} -> Falha: {e}")
     else:
-        interpreter = load_model()
+        interpreter = load_model(args.model)
+        in_shape = interpreter.get_input_details()[0]['shape']
+        out_shape = interpreter.get_output_details()[0]['shape']
         print("=" * 72)
         print(" CLASSIFICAÇÃO LOCAL VIA TFLITE RUNTIME (Emulação Python)")
+        print(f" Modelo: {args.model} | Entrada: {int(in_shape[2])}x{int(in_shape[1])} | Classes: {int(out_shape[-1])}")
         print(" Pré-processamento: Image.Resampling.BOX (Box Averaging com paridade C++)")
         print("=" * 72)
 

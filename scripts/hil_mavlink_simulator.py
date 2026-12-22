@@ -45,7 +45,18 @@ DEFAULT_ALT_AGL = 15.0     # Altitude de sobrevoo sobre a copa (metros)
 DEFAULT_SPEED_MS = 5.0     # Velocidade de cruzeiro (m/s)
 DEFAULT_STABILIZE_MS = 500 # Tempo de estabilização contra motion blur (ms)
 
-DEFAULT_DATASET_DIR = "/home/victor/Documents/datasets/Sugarcane leaf image dataset-20261106T004142Z-1-001/Sugarcane leaf image dataset"
+DEFAULT_DATASET_DIR_V11 = os.environ.get(
+    "SUGARCANE_D1_ROOT",
+    "/home/victor/Documents/datasets/Sugarcane Plant Diseases Dataset/Sugarcane_leafs",
+)
+DEFAULT_DATASET_DIR_V08 = os.environ.get(
+    "SUGARCANE_D2_ROOT",
+    "/home/victor/Documents/datasets/Sugarcane leaf image dataset-20261106T004142Z-1-001/Sugarcane leaf image dataset",
+)
+
+LABELS_V11 = [
+    "BacterialBlights", "Healthy", "Mosaic", "RedRot", "Rust", "Yellow"
+]
 
 LABELS_11 = [
     "Banded Chlorosis", "Brown Spot", "BrownRust", "Dried Leaves",
@@ -54,7 +65,16 @@ LABELS_11 = [
 ]
 
 # Severidade de risco agronômico (0 = normal/saudável, 1 = moderado, 2 = crítico/epidêmico)
-SEVERITY_MAP = {
+SEVERITY_MAP_V11 = {
+    "Healthy": 0,
+    "BacterialBlights": 1,
+    "Mosaic": 1,
+    "Yellow": 1,
+    "RedRot": 2,  # Podridão-Vermelha (alto dano estrutural)
+    "Rust": 2     # Ferrugem (alta dispersão aérea)
+}
+
+SEVERITY_MAP_V08 = {
     "Healthy Leaves": 0,
     "Dried Leaves": 0,
     "Banded Chlorosis": 1,
@@ -68,19 +88,22 @@ SEVERITY_MAP = {
     "smut": 2        # Carvão da Cana (alto poder destrutivo / dispersão aérea)
 }
 
+SEVERITY_MAP = {**SEVERITY_MAP_V08, **SEVERITY_MAP_V11}
+
 
 class SugarcaneFieldGrid:
     """
     Gera a grade de amostragem no talhão e faz a distribuição agronômica
     realista de focos de patógenos (reboleiras de Carvão e Ferrugem).
     """
-    def __init__(self, center_lat, center_lon, rows=5, cols=11, row_spacing_m=25.0, col_spacing_m=18.0):
+    def __init__(self, center_lat, center_lon, rows=5, cols=11, row_spacing_m=25.0, col_spacing_m=18.0, taxonomy="v11"):
         self.center_lat = center_lat
         self.center_lon = center_lon
         self.rows = rows
         self.cols = cols
         self.row_spacing_m = row_spacing_m
         self.col_spacing_m = col_spacing_m
+        self.taxonomy = taxonomy
 
         # Conversão aproximada metros -> graus lat/lon em ~21°S
         # 1 grau lat ~ 110.7 km
@@ -125,6 +148,19 @@ class SugarcaneFieldGrid:
         return wps
 
     def _assign_disease_class(self, r, c):
+        if self.taxonomy == "v11":
+            if r >= 3 and c >= 7:
+                return "RedRot"
+            if r <= 1 and c >= 7:
+                return "Rust"
+            if c == 6:
+                return random.choice(["Yellow", "Mosaic"])
+            if c == 0:
+                return random.choice(["BacterialBlights", "Yellow"])
+            if (r, c) in ((2, 2), (2, 4), (1, 3)):
+                return "Mosaic"
+            return "Healthy"
+        # Taxonomia histórica v08 (11 classes)
         # Foco de Carvão (smut) nas linhas 3 e 4, colunas 7 a 10
         if r >= 3 and c >= 7:
             return "smut"
@@ -152,8 +188,10 @@ class DatasetSampler:
     """
     Localiza e seleciona imagens reais correspondentes a cada classe de patógeno.
     """
-    def __init__(self, dataset_base_dir):
+    def __init__(self, dataset_base_dir, taxonomy="v11"):
         self.base_dir = dataset_base_dir
+        self.taxonomy = taxonomy
+        self.labels = LABELS_V11 if taxonomy == "v11" else LABELS_11
         self.class_images = {}
         self._index_dataset()
 
@@ -162,7 +200,7 @@ class DatasetSampler:
             print(f"[AVISO] Pasta do dataset não encontrada: {self.base_dir}")
             return
 
-        for label in LABELS_11:
+        for label in self.labels:
             imgs = []
             # Verifica pasta direta ou subpasta Diseases
             direct_path = os.path.join(self.base_dir, label)
@@ -198,16 +236,20 @@ class HilMavlinkSimulator:
         self.alt_msl = DEFAULT_ALT_MSL + self.alt_agl
         self.stabilize_ms = args.stabilize_ms
 
+        self.taxonomy = args.taxonomy
+        dataset_dir = args.dataset_dir or (DEFAULT_DATASET_DIR_V11 if self.taxonomy == "v11" else DEFAULT_DATASET_DIR_V08)
+
         self.grid = SugarcaneFieldGrid(
             center_lat=args.field_lat,
             center_lon=args.field_lon,
             rows=args.rows,
             cols=args.cols,
             row_spacing_m=args.row_spacing,
-            col_spacing_m=args.col_spacing
+            col_spacing_m=args.col_spacing,
+            taxonomy=self.taxonomy
         )
 
-        self.sampler = DatasetSampler(args.dataset_dir)
+        self.sampler = DatasetSampler(dataset_dir, taxonomy=self.taxonomy)
         self.records = []
 
         # Estado da aeronave simulada
@@ -299,13 +341,16 @@ class HilMavlinkSimulator:
         """
         if not self.ws_url or self.args.mock_esp32:
             # Modo simulado caso não haja placa conectada
-            await asyncio.sleep(0.380)
+            await asyncio.sleep(0.05)
+            healthy_lbl = "Healthy" if self.taxonomy == "v11" else "Healthy Leaves"
+            dec_ms = 140 if self.taxonomy == "v11" else 102
+            inf_ms = 405 if self.taxonomy == "v11" else 283
             return {
                 "status": "sucesso",
-                "decode_ms": 102,
-                "inferencia_ms": 283,
-                "resultados": [{"label": "Healthy Leaves", "score": 0.92}]
-            }, 385.0
+                "decode_ms": dec_ms,
+                "inferencia_ms": inf_ms,
+                "resultados": [{"label": healthy_lbl, "score": 0.92}]
+            }, float(dec_ms + inf_ms)
 
         with open(image_path, "rb") as fp:
             img_bytes = fp.read()
@@ -389,9 +434,11 @@ class HilMavlinkSimulator:
 
             # --- FASE 3: AQUISIÇÃO E CLASSIFICAÇÃO NO ESP32-S3 ---
             img_path = self.sampler.get_sample_image(target_cls, sample_index=idx)
-            if not img_path:
+            if not img_path and not self.args.mock_esp32:
                 print(f"[AVISO] Nenhuma imagem encontrada para classe '{target_cls}'!")
                 continue
+            if not img_path:
+                img_path = f"mock_{target_cls}.jpg"
 
             resp, rtt_ms = await self.classify_on_esp32(img_path)
 
@@ -438,10 +485,10 @@ class HilMavlinkSimulator:
             # Exibição no Terminal
             status_symbol = "✓" if acerto else "✗"
             risk_tag = ""
-            if pred_class == "smut":
-                risk_tag = " [!! FOCO CARVÃO !!]"
-            elif pred_class == "BrownRust":
-                risk_tag = " [! FOCO FERRUGEM !]"
+            if pred_class in ("smut", "RedRot"):
+                risk_tag = f" [!! FOCO {pred_class.upper()} !!]"
+            elif pred_class in ("BrownRust", "Rust"):
+                risk_tag = f" [! FOCO {pred_class.upper()} !]"
 
             print(f"[{wp_num:02d}/{total_wps:02d}] WP({wp['row']},{wp['col']}) "
                   f"Lat: {target_lat:.6f} Lon: {target_lon:.6f} | "
@@ -474,8 +521,10 @@ class HilMavlinkSimulator:
             "acerto", "severidade_risco", "arquivo_imagem", "todas_probabilidades"
         ]
 
-        # Salva no caminho solicitado e também copia para docs/06_simulacao_hil_e_sig/mapas_e_dados/
-        target_paths = [self.args.output_csv, "docs/06_simulacao_hil_e_sig/mapas_e_dados/missao_hil_georreferenciada.csv"]
+        # Salva no caminho solicitado; copia para docs/ apenas quando usar saída padrão
+        target_paths = [self.args.output_csv]
+        if os.path.normpath(self.args.output_csv) == os.path.normpath("scripts/output/missao_hil_georreferenciada.csv"):
+            target_paths.append("docs/06_simulacao_hil_e_sig/mapas_e_dados/missao_hil_georreferenciada.csv")
 
         for p in target_paths:
             os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -492,11 +541,12 @@ class HilMavlinkSimulator:
         avg_dec = sum(r["tempo_decodificacao_ms"] for r in self.records) / total if total > 0 else 0
         avg_inf = sum(r["tempo_inferencia_ms"] for r in self.records) / total if total > 0 else 0
         avg_pause = sum(r["tempo_total_pausa_ms"] for r in self.records) / total if total > 0 else 0
-        smut_detected = sum(1 for r in self.records if r["classe_predita"] == "smut")
-        rust_detected = sum(1 for r in self.records if r["classe_predita"] == "BrownRust")
+        crit_a, crit_b = ("RedRot", "Rust") if self.taxonomy == "v11" else ("smut", "BrownRust")
+        crit_a_detected = sum(1 for r in self.records if r["classe_predita"] == crit_a)
+        crit_b_detected = sum(1 for r in self.records if r["classe_predita"] == crit_b)
 
         print("\n" + "=" * 80)
-        print("  RELATÓRIO FINAL DA BANCADA DE CO-SIMULAÇÃO HIL")
+        print(f"  RELATÓRIO FINAL DA BANCADA DE CO-SIMULAÇÃO HIL ({self.taxonomy})")
         print("=" * 80)
         print(f"  • Pontos Inspecionados:     {total}")
         print(f"  • Distância Total Voo:       {distance_m:.1f} metros")
@@ -505,8 +555,8 @@ class HilMavlinkSimulator:
         print(f"  • Tempo Médio Decodificação: {avg_dec:.1f} ms")
         print(f"  • Tempo Médio Inferência:    {avg_inf:.1f} ms (SIMD INT8 na Octal PSRAM + SRAM)")
         print(f"  • Tempo Médio Ciclo Parada:  {avg_pause:.1f} ms")
-        print(f"  • Focos de Carvão (smut):    {smut_detected} pontos detectados")
-        print(f"  • Focos Ferrugem (BrownRust):{rust_detected} pontos detectados")
+        print(f"  • Focos de {crit_a:<17s}: {crit_a_detected} pontos detectados")
+        print(f"  • Focos de {crit_b:<17s}: {crit_b_detected} pontos detectados")
         print(f"  • Logs CSV salvos em:        {self.args.output_csv}")
         print("=" * 80 + "\n")
 
@@ -525,7 +575,8 @@ def parse_arguments():
     parser.add_argument("--field-lat", type=float, default=DEFAULT_LAT, help="Latitude centro do talhão")
     parser.add_argument("--field-lon", type=float, default=DEFAULT_LON, help="Longitude centro do talhão")
     parser.add_argument("--stabilize-ms", type=int, default=DEFAULT_STABILIZE_MS, help="Tempo de estabilização ms (default: 500)")
-    parser.add_argument("--dataset-dir", default=DEFAULT_DATASET_DIR, help="Diretório base do dataset")
+    parser.add_argument("--taxonomy", choices=["v11", "v08"], default="v11", help="Taxonomia de classes (default: v11)")
+    parser.add_argument("--dataset-dir", default="", help="Diretório base do dataset (override de SUGARCANE_D1_ROOT/D2_ROOT)")
     parser.add_argument("--output-csv", default="scripts/output/missao_hil_georreferenciada.csv", help="Caminho do CSV de saída")
     return parser.parse_args()
 

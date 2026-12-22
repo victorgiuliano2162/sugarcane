@@ -36,6 +36,14 @@ except ImportError:
 
 
 CLASS_COLORS = {
+    # Taxonomia v11 (6 classes)
+    "Healthy": "#10b981",           # Verde esmeralda
+    "BacterialBlights": "#f97316",  # Laranja vivo
+    "RedRot": "#dc2626",            # Vermelho intenso
+    "Rust": "#d97706",              # Âmbar ferrugem
+    "Mosaic": "#ec4899",            # Rosa
+    "Yellow": "#eab308",            # Amarelo
+    # Compatibilidade histórica v08 (11 classes)
     "Healthy Leaves": "#10b981",    # Verde esmeralda
     "Dried Leaves": "#64748b",      # Cinza azulado
     "Banded Chlorosis": "#facc15",  # Amarelo vibrante
@@ -47,6 +55,11 @@ CLASS_COLORS = {
     "Viral Disease": "#8b5cf6",     # Roxo
     "Yellow Leaf": "#eab308",       # Amarelo foliar
     "smut": "#dc2626"               # Vermelho sangue (Carvão / Alta Severidade)
+}
+
+CRITICAL_FOCUS_CLASSES = {
+    "v11": ("RedRot", "Rust", "Podridão-Vermelha", "Ferrugem"),
+    "v08": ("smut", "BrownRust", "Carvão", "Ferrugem Marrom"),
 }
 
 
@@ -348,12 +361,28 @@ def generate_interactive_map(records, output_html_path):
     print(f"[Leaflet] Mapa interativo Web GIS salvo em: {output_html_path}")
 
 
-def generate_static_heatmaps(records, output_dir):
+def detect_taxonomy(records, requested="auto"):
+    """Detecta automaticamente v08 (11 classes) vs v11 (6 classes) a partir dos rótulos do CSV."""
+    if requested in ("v11", "v08"):
+        return requested
+    labels = set()
+    for r in records:
+        labels.add(r.get("classe_real", ""))
+        labels.add(r.get("classe_predita", ""))
+    v08_markers = {"Healthy Leaves", "BrownRust", "smut", "Dried Leaves", "Pokkah Boeng", "Sett Rot", "Viral Disease", "Yellow Leaf", "Banded Chlorosis", "Brown Spot", "Grassy shoot"}
+    if labels & v08_markers:
+        return "v08"
+    return "v11"
+
+
+def generate_static_heatmaps(records, output_dir, taxonomy="auto"):
     """
     Gera mapas de calor estáticos em PNG de alta resolução com Matplotlib,
     mostrando a distribuição no talhão, superfície contínua interpolada e métricas.
     """
     os.makedirs(output_dir, exist_ok=True)
+    taxonomy = detect_taxonomy(records, taxonomy)
+    crit_a, crit_b, crit_a_pt, crit_b_pt = CRITICAL_FOCUS_CLASSES[taxonomy]
 
     rows = max(r["row"] for r in records) + 1
     cols = max(r["col"] for r in records) + 1
@@ -362,31 +391,41 @@ def generate_static_heatmaps(records, output_dir):
     severity_grid = np.zeros((rows, cols), dtype=np.float32)
     smut_grid = np.zeros((rows, cols), dtype=np.float32)
     rust_grid = np.zeros((rows, cols), dtype=np.float32)
-    decode_ms_grid = np.zeros((rows, cols), dtype=np.float32)
-    infer_ms_grid = np.zeros((rows, cols), dtype=np.float32)
-    pause_ms_grid = np.zeros((rows, cols), dtype=np.float32)
 
     for r in records:
         rw = r["row"]
         cl = r["col"]
         pred = r["classe_predita"]
         severity_grid[rw, cl] = r["severidade_risco"]
-        smut_grid[rw, cl] = 1.0 if pred == "smut" else 0.0
-        rust_grid[rw, cl] = 1.0 if pred == "BrownRust" else 0.0
-        decode_ms_grid[rw, cl] = r["tempo_decodificacao_ms"]
-        infer_ms_grid[rw, cl] = r["tempo_inferencia_ms"]
-        pause_ms_grid[rw, cl] = r["tempo_total_pausa_ms"]
+        smut_grid[rw, cl] = 1.0 if pred == crit_a else 0.0
+        rust_grid[rw, cl] = 1.0 if pred == crit_b else 0.0
 
     # Interpolação contínua (Gaussian Splatting / KDE 2D)
     severity_smooth = gaussian_filter(severity_grid, sigma=0.85, mode="nearest")
     smut_smooth = gaussian_filter(smut_grid, sigma=0.85, mode="nearest")
     rust_smooth = gaussian_filter(rust_grid, sigma=0.85, mode="nearest")
 
+    # Contagem dinâmica de acertos e gabarito nos focos críticos
+    n_a_real = sum(1 for r in records if r["classe_real"] == crit_a)
+    n_a_det_true = sum(1 for r in records if r["classe_real"] == crit_a and r["classe_predita"] == crit_a)
+    n_a_pred_tot = sum(1 for r in records if r["classe_predita"] == crit_a)
+    n_b_real = sum(1 for r in records if r["classe_real"] == crit_b)
+    n_b_det_true = sum(1 for r in records if r["classe_real"] == crit_b and r["classe_predita"] == crit_b)
+    n_b_pred_tot = sum(1 for r in records if r["classe_predita"] == crit_b)
+
+    # Resumo de confusão caso classe crítica A tenha 0 detecções
+    a_misclass = {}
+    for r in records:
+        if r["classe_real"] == crit_a and r["classe_predita"] != crit_a:
+            p = r["classe_predita"]
+            a_misclass[p] = a_misclass.get(p, 0) + 1
+    a_misclass_str = ", ".join(f"{cnt}→{cls}" for cls, cnt in sorted(a_misclass.items(), key=lambda x: -x[1]))
+
     # --------------------------------------------------------------------------
     # FIGURA 1: Painel Completo de Monitoramento Fitossanitário 2D
     # --------------------------------------------------------------------------
     fig, axes = plt.subplots(2, 2, figsize=(15, 11), dpi=200)
-    plt.subplots_adjust(hspace=0.28, wspace=0.22)
+    plt.subplots_adjust(hspace=0.30, wspace=0.22)
 
     # (a) Mapa Espacial dos Pontos Amostrais no Talhão
     ax = axes[0, 0]
@@ -404,8 +443,8 @@ def generate_static_heatmaps(records, output_dir):
     for r in records:
         pred = r["classe_predita"]
         c = CLASS_COLORS.get(pred, "#3b82f6")
-        sz = 140 if pred in ("smut", "BrownRust") else 90
-        marker = "s" if pred in ("smut", "BrownRust") else "o"
+        sz = 140 if pred in (crit_a, crit_b) else 90
+        marker = "s" if pred in (crit_a, crit_b) else "o"
         ax.scatter(r["col"], r["row"], c=c, s=sz, marker=marker, edgecolors="#1e293b", linewidth=1.2, zorder=2)
         ax.text(r["col"], r["row"], str(r["waypoint_id"]), fontsize=6.5, ha="center", va="center", color="white", fontweight="bold", zorder=3)
 
@@ -418,10 +457,10 @@ def generate_static_heatmaps(records, output_dir):
 
     # (b) Superfície Contínua de Risco Fitossanitário (Heatmap)
     ax = axes[0, 1]
-    ax.set_title("(b) Mapa de Calor Contínuo: Índice de Severidade Patogênica", fontsize=11, fontweight="bold")
-    im = ax.imshow(severity_smooth, cmap="YlOrRd", interpolation="bicubic", origin="lower", aspect="auto")
+    ax.set_title("(b) Mapa de Calor Contínuo: Índice de Severidade Predita", fontsize=11, fontweight="bold")
+    im = ax.imshow(severity_smooth, cmap="YlOrRd", vmin=0.0, vmax=2.0, interpolation="bicubic", origin="lower", aspect="auto")
     cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-    cbar.set_label("Severidade Estimada (0 = Saudável, 2 = Epidêmico)", fontsize=8)
+    cbar.set_label("Severidade Estimada (0 = Saudável, 2 = Crítico)", fontsize=8)
     ax.set_xticks(range(cols))
     ax.set_yticks(range(rows))
     ax.set_xticklabels([f"C{c}" for c in range(cols)], fontsize=8)
@@ -429,33 +468,42 @@ def generate_static_heatmaps(records, output_dir):
     ax.set_xlabel("Distância Longitudinal (Pontos)", fontsize=9)
     ax.set_ylabel("Linhas de Plantio", fontsize=9)
 
-    # Destaca focos com caixas delimitadoras
-    rect_smut = patches.Rectangle((6.5, 2.5), 4.2, 1.8, linewidth=1.8, edgecolor="#dc2626", facecolor="none", linestyle="--")
+    # Destaca focos reais de gabarito com transparência sobre detecções
+    lbl_a = f"Foco {crit_a_pt} (gabarito; {n_a_det_true}/{n_a_real} detec.)"
+    rect_smut = patches.Rectangle((6.5, 2.5), 4.0, 1.95, linewidth=1.8, edgecolor="#dc2626", facecolor="none", linestyle="--")
     ax.add_patch(rect_smut)
-    ax.text(8.6, 4.4, "Foco Carvão", color="#dc2626", fontsize=8.5, fontweight="bold", ha="center")
+    ax.text(8.5, 4.18, lbl_a, color="#991b1b", fontsize=7.6, fontweight="bold", ha="center",
+            bbox={"boxstyle": "round,pad=0.18", "fc": "white", "ec": "#dc2626", "alpha": 0.85, "lw": 0.7})
 
-    rect_rust = patches.Rectangle((6.5, -0.4), 4.2, 1.8, linewidth=1.8, edgecolor="#ea580c", facecolor="none", linestyle="--")
+    lbl_b = f"Foco {crit_b_pt} ({n_b_det_true}/{n_b_real} detec.)"
+    rect_rust = patches.Rectangle((6.5, -0.45), 4.0, 1.95, linewidth=1.8, edgecolor="#ea580c", facecolor="none", linestyle="--")
     ax.add_patch(rect_rust)
-    ax.text(8.6, 1.5, "Foco Ferrugem", color="#ea580c", fontsize=8.5, fontweight="bold", ha="center")
+    ax.text(8.5, 1.24, lbl_b, color="#7c2d12", fontsize=7.6, fontweight="bold", ha="center",
+            bbox={"boxstyle": "round,pad=0.18", "fc": "white", "ec": "#ea580c", "alpha": 0.85, "lw": 0.7})
 
-    # (c) Perfil de Latência por Waypoint no Hardware Real ESP32-S3
+    # (c) Perfil Completo de Latência por Waypoint (4 parcelas reais vs. Meta 1.850 ms)
     ax = axes[1, 0]
-    ax.set_title("(c) Perfil de Latência de Parada e Processamento On-Chip (ms)", fontsize=11, fontweight="bold")
-    wp_ids = [r["waypoint_id"] for r in records]
-    dec_times = [r["tempo_decodificacao_ms"] for r in records]
-    inf_times = [r["tempo_inferencia_ms"] for r in records]
-    stab_times = [r["tempo_estabilizacao_ms"] for r in records]
+    ax.set_title("(c) Decomposição Completa da Parada HIL (4 Parcelas, ms)", fontsize=11, fontweight="bold")
+    wp_ids = np.array([r["waypoint_id"] for r in records])
+    stab_times = np.array([r["tempo_estabilizacao_ms"] for r in records], dtype=float)
+    dec_times = np.array([r["tempo_decodificacao_ms"] for r in records], dtype=float)
+    inf_times = np.array([r["tempo_inferencia_ms"] for r in records], dtype=float)
+    tot_times = np.array([r["tempo_total_pausa_ms"] for r in records], dtype=float)
+    ovh_times = np.maximum(0.0, tot_times - (stab_times + dec_times + inf_times))
 
-    p1 = ax.bar(wp_ids, stab_times, label="Estabilização VANT (~500ms)", color="#94a3b8", alpha=0.85)
-    p2 = ax.bar(wp_ids, dec_times, bottom=stab_times, label="Decodificação JPEG (~102ms)", color="#38bdf8", alpha=0.85)
-    bottom_inf = [s + d for s, d in zip(stab_times, dec_times)]
-    p3 = ax.bar(wp_ids, inf_times, bottom=bottom_inf, label="Inferência SIMD INT8 (~283ms)", color="#10b981", alpha=0.85)
+    ax.bar(wp_ids, stab_times, label=f"Estabilização VANT (~{stab_times.mean():.0f} ms)", color="#94a3b8", alpha=0.90)
+    ax.bar(wp_ids, dec_times, bottom=stab_times, label=f"Decodificação JPEG (~{dec_times.mean():.0f} ms)", color="#38bdf8", alpha=0.90)
+    bottom_inf = stab_times + dec_times
+    ax.bar(wp_ids, inf_times, bottom=bottom_inf, label=f"Inferência SIMD INT8 (~{inf_times.mean():.0f} ms)", color="#10b981", alpha=0.90)
+    bottom_ovh = bottom_inf + inf_times
+    ax.bar(wp_ids, ovh_times, bottom=bottom_ovh, label=f"Overhead Rede WS/MAVLink/Log (~{ovh_times.mean():.0f} ms)", color="#f97316", alpha=0.90)
 
-    ax.axhline(y=1000, color="#f43f5e", linestyle=":", linewidth=1.2, label="Meta 1.000 ms")
+    ax.axhline(y=1850, color="#dc2626", linestyle="--", linewidth=1.5, label=f"Meta 1.850 ms (média: {tot_times.mean():.1f} ms)")
     ax.set_xlabel("Número do Waypoint Amostral", fontsize=9)
-    ax.set_ylabel("Tempo de Ciclo (ms)", fontsize=9)
-    ax.legend(loc="upper right", fontsize=7.5, framealpha=0.9)
-    ax.grid(True, linestyle=":", alpha=0.4)
+    ax.set_ylabel("Tempo Total de Parada (ms)", fontsize=9)
+    ax.set_ylim(0, 2120)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, fontsize=7.5, frameon=True, framealpha=0.95)
+    ax.grid(True, linestyle=":", alpha=0.4, axis="y")
     ax.set_xlim(0, len(wp_ids) + 1)
     ax.set_facecolor("#f8fafc")
 
@@ -479,7 +527,7 @@ def generate_static_heatmaps(records, output_dir):
                 va="center", fontsize=8, fontweight="bold", color="#1e293b")
 
     ax.set_xlabel("Quantidade de Amostras Identificadas", fontsize=9)
-    ax.set_xlim(0, max(counts) + 4)
+    ax.set_xlim(0, max(counts) + 4.5)
     ax.grid(True, linestyle=":", alpha=0.4, axis="x")
     ax.invert_yaxis()
     ax.set_facecolor("#f8fafc")
@@ -490,25 +538,42 @@ def generate_static_heatmaps(records, output_dir):
     print(f"[Matplotlib] Painel geral 2D salvo em: {out_panel}")
 
     # --------------------------------------------------------------------------
-    # FIGURA 2: Mapa de Calor Focado em Carvão (smut)
+    # FIGURA 2: Mapa de Calor Focado em Classe Crítica A (smut v08 / RedRot v11)
     # --------------------------------------------------------------------------
     fig, ax = plt.subplots(figsize=(9, 6), dpi=200)
-    ax.set_title("Detecção Fitossanitária de Foco de Carvão (Sporisorium scitamineum)\nTalhão 04 - Ribeirão Preto / SP (Co-Simulação HIL)",
+    ax.set_title(f"Detecção Fitossanitária de Foco de {crit_a_pt} ({crit_a})\nTalhão 04 - Ribeirão Preto / SP (Co-Simulação HIL — {taxonomy})",
                  fontsize=11, fontweight="bold", pad=12)
-    im = ax.imshow(smut_smooth, cmap="Reds", interpolation="bicubic", origin="lower", aspect="auto")
+    im = ax.imshow(smut_smooth, cmap="Reds", vmin=0.0, vmax=1.0, interpolation="bicubic", origin="lower", aspect="auto")
     cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-    cbar.set_label("Probabilidade Local de Infestação de Carvão", fontsize=9)
+    cbar.set_label(f"Densidade / Probabilidade Local Predita ({crit_a})", fontsize=9)
 
-    for r in records:
-        if r["classe_predita"] == "smut":
-            ax.scatter(r["col"], r["row"], c="#ffffff", edgecolors="#dc2626", s=130, marker="^", linewidth=2.0, zorder=3)
-            ax.text(r["col"], r["row"] + 0.22, f"WP#{r['waypoint_id']}", color="#7f1d1d", fontsize=7.5, fontweight="bold", ha="center")
+    if n_a_pred_tot > 0:
+        for r in records:
+            if r["classe_predita"] == crit_a:
+                ax.scatter(r["col"], r["row"], c="#ffffff", edgecolors="#dc2626", s=130, marker="^", linewidth=2.0, zorder=3)
+                ax.text(r["col"], r["row"] + 0.22, f"WP#{r['waypoint_id']}", color="#7f1d1d", fontsize=7.5, fontweight="bold", ha="center")
+    else:
+        # Exibe os focos reais de gabarito com marcadores vazados tracejados + aviso transparente
+        for r in records:
+            if r["classe_real"] == crit_a:
+                ax.scatter(r["col"], r["row"], facecolors="none", edgecolors="#dc2626",
+                           s=170, marker="o", linewidth=2.0, linestyle="--", zorder=3)
+                ax.text(r["col"], r["row"] + 0.24, f"WP#{r['waypoint_id']}", color="#7f1d1d",
+                        fontsize=7.3, fontweight="bold", ha="center")
+        detail = f" ({a_misclass_str})" if a_misclass_str else ""
+        msg = f"{n_a_det_true}/{n_a_real} focos reais detectados pelo {taxonomy}{detail}\nCírculos tracejados = posição real no gabarito"
+        ax.text(
+            (cols - 1) * 0.34, (rows - 1) * 0.48, msg,
+            ha="center", va="center", fontsize=9.2, fontweight="bold", color="#7f1d1d",
+            bbox={"boxstyle": "round,pad=0.55", "fc": "#fef2f2", "ec": "#dc2626", "lw": 1.3, "alpha": 0.96},
+            zorder=5,
+        )
 
     ax.set_xticks(range(cols))
     ax.set_yticks(range(rows))
     ax.set_xticklabels([f"Coluna {c}" for c in range(cols)], fontsize=8)
     ax.set_yticklabels([f"Linha {r}" for r in range(rows)], fontsize=8)
-    ax.grid(True, linestyle=":", alpha=0.4, color="#fee2e2")
+    ax.grid(True, linestyle=":", alpha=0.45, color="#cbd5e1")
 
     out_smut = os.path.join(output_dir, "mapa_foco_carvao_smut.png")
     fig.savefig(out_smut, bbox_inches="tight")
@@ -516,25 +581,26 @@ def generate_static_heatmaps(records, output_dir):
     print(f"[Matplotlib] Mapa focado Carvão salvo em: {out_smut}")
 
     # --------------------------------------------------------------------------
-    # FIGURA 3: Mapa de Calor Focado em Ferrugem Marrom (BrownRust)
+    # FIGURA 3: Mapa de Calor Focado em Classe Crítica B (BrownRust v08 / Rust v11)
     # --------------------------------------------------------------------------
     fig, ax = plt.subplots(figsize=(9, 6), dpi=200)
-    ax.set_title("Detecção Fitossanitária de Foco de Ferrugem Marrom (Puccinia melanocephala)\nTalhão 04 - Ribeirão Preto / SP (Co-Simulação HIL)",
+    ax.set_title(f"Detecção Fitossanitária de Foco de {crit_b_pt} ({crit_b})\nTalhão 04 - Ribeirão Preto / SP (Co-Simulação HIL — {taxonomy})",
                  fontsize=11, fontweight="bold", pad=12)
-    im = ax.imshow(rust_smooth, cmap="Oranges", interpolation="bicubic", origin="lower", aspect="auto")
+    im = ax.imshow(rust_smooth, cmap="Oranges", vmin=0.0, vmax=1.0, interpolation="bicubic", origin="lower", aspect="auto")
     cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-    cbar.set_label("Probabilidade Local de Infestação de Ferrugem", fontsize=9)
+    cbar.set_label(f"Densidade / Probabilidade Local Predita ({crit_b})", fontsize=9)
 
     for r in records:
-        if r["classe_predita"] == "BrownRust":
+        if r["classe_predita"] == crit_b:
             ax.scatter(r["col"], r["row"], c="#ffffff", edgecolors="#ea580c", s=130, marker="D", linewidth=2.0, zorder=3)
-            ax.text(r["col"], r["row"] + 0.22, f"WP#{r['waypoint_id']}", color="#7c2d12", fontsize=7.5, fontweight="bold", ha="center")
+            ax.text(r["col"], r["row"] + 0.22, f"WP#{r['waypoint_id']}", color="#7c2d12", fontsize=7.5, fontweight="bold", ha="center",
+                    bbox={"boxstyle": "round,pad=0.12", "fc": "white", "ec": "none", "alpha": 0.72})
 
     ax.set_xticks(range(cols))
     ax.set_yticks(range(rows))
     ax.set_xticklabels([f"Coluna {c}" for c in range(cols)], fontsize=8)
     ax.set_yticklabels([f"Linha {r}" for r in range(rows)], fontsize=8)
-    ax.grid(True, linestyle=":", alpha=0.4, color="#ffedd5")
+    ax.grid(True, linestyle=":", alpha=0.45, color="#fed7aa")
 
     out_rust = os.path.join(output_dir, "mapa_foco_ferrugem_brownrust.png")
     fig.savefig(out_rust, bbox_inches="tight")
@@ -546,20 +612,25 @@ def main():
     parser = argparse.ArgumentParser(description="Gerador de Mapas de Calor Georreferenciados para QGIS/SIG")
     parser.add_argument("--input", default="scripts/output/missao_hil_georreferenciada.csv",
                         help="Caminho do CSV de telemetria da missão HIL")
+    parser.add_argument("--taxonomy", choices=["auto", "v11", "v08"], default="auto",
+                        help="Taxonomia de classes para mapas de foco (default: auto)")
     parser.add_argument("--out-dir", default="scripts/output",
                         help="Pasta de saída para relatórios e mapas")
     args = parser.parse_args()
 
     records = load_csv(args.input)
-    print(f"[Info] Carregados {len(records)} registros georreferenciados de {args.input}")
+    print(f"[Info] Carregados {len(records)} registros georreferenciados de {args.input} (taxonomia={args.taxonomy})")
 
-    # Salva nas pastas scripts/output/ e docs/06_simulacao_hil_e_sig/mapas_e_dados/
-    for out_dir in [args.out_dir, "docs/06_simulacao_hil_e_sig/mapas_e_dados"]:
+    # Salva na pasta solicitada; copia para docs/ apenas quando usar saída padrão
+    out_dirs = [args.out_dir]
+    if os.path.normpath(args.out_dir) == os.path.normpath("scripts/output"):
+        out_dirs.append("docs/06_simulacao_hil_e_sig/mapas_e_dados")
+    for out_dir in out_dirs:
         geojson_path = os.path.join(out_dir, "infestacao_talhao.geojson")
         html_path = os.path.join(out_dir, "mapa_calor_interativo.html")
         export_geojson(records, geojson_path)
         generate_interactive_map(records, html_path)
-        generate_static_heatmaps(records, out_dir)
+        generate_static_heatmaps(records, out_dir, taxonomy=args.taxonomy)
 
     print("\n[SUCESSO] Processamento cartográfico concluído com sucesso!")
 

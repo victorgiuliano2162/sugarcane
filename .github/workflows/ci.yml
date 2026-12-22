@@ -18,6 +18,43 @@ jobs:
       - run: npm ci && npm run build
         working-directory: frontend
 
+  tests-and-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instalar PlatformIO
+        run: pip install platformio
+      - name: Testes unitarios nativos (Unity)
+        run: pio test -e native
+      - name: Validar sintaxe dos scripts Python
+        run: python -m py_compile scripts/*.py model_inference_tests/*.py
+      - name: Verificar links Markdown relativos (README e docs/)
+        run: |
+          python - <<'PY'
+          import glob, os, re, sys
+          broken = []
+          for p in ["README.md"] + sorted(glob.glob("docs/**/*.md", recursive=True)):
+              txt = open(p, encoding="utf-8").read()
+              no_code = re.sub(r"```.*?```", "", txt, flags=re.S)
+              for link in re.findall(r"\]\(([^)]+)\)", no_code):
+                  if link.startswith(("http://", "https://", "mailto:", "#")):
+                      continue
+                  if link.startswith("file://"):
+                      broken.append((p, f"absolute file:// link: {link}"))
+                      continue
+                  target = os.path.normpath(os.path.join(os.path.dirname(p), link.split("#")[0]))
+                  if not os.path.exists(target):
+                      broken.append((p, link))
+          if broken:
+              for b in broken:
+                  print("BROKEN:", b)
+              sys.exit(1)
+          print("OK: zero links quebrados ou file:// absolutos.")
+          PY
+
   firmware:
     runs-on: ubuntu-latest
     steps:
@@ -26,4 +63,4 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install platformio
-      - run: pio run
+      - run: pio run -e esp32-s3-devkitm-1

@@ -36,12 +36,13 @@ SEED = 42
 AUTH_TOKEN = "sugarcane"
 DEFAULT_HOST = "192.168.1.19"
 
-D1_ROOT = "/home/victor/Documents/datasets/Sugarcane Plant Diseases Dataset/Sugarcane_leafs"
-D2_ROOT = "/home/victor/Documents/datasets/Sugarcane leaf image dataset-20261106T004142Z-1-001/Sugarcane leaf image dataset"
-D3_ROOT = "/home/victor/Documents/sugar-cane/archive"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+D1_ROOT = os.environ.get("SUGARCANE_D1_ROOT", "/home/victor/Documents/datasets/Sugarcane Plant Diseases Dataset/Sugarcane_leafs")
+D2_ROOT = os.environ.get("SUGARCANE_D2_ROOT", "/home/victor/Documents/datasets/Sugarcane leaf image dataset-20261106T004142Z-1-001/Sugarcane leaf image dataset")
+D3_ROOT = os.environ.get("SUGARCANE_D3_ROOT", "/home/victor/Documents/sugar-cane/archive")
 
-MODELS_DIR = "/home/victor/projects/sugarcane/models/v11/todos_os_6_modelos"
-OUT_DIR = "/home/victor/projects/sugarcane/docs/05_testes_de_desempenho"
+MODELS_DIR = os.environ.get("SUGARCANE_MODELS_DIR", os.path.join(REPO_ROOT, "models", "v11", "todos_os_6_modelos"))
+OUT_DIR = os.environ.get("SUGARCANE_OUT_DIR", os.path.join(REPO_ROOT, "docs", "05_testes_de_desempenho"))
 DATA_DIR = os.path.join(OUT_DIR, "dados")
 CONSOLIDATED_REPORT = os.path.join(OUT_DIR, "09_BENCHMARK_MULTI_DATASET_6MODELOS_V11.md")
 

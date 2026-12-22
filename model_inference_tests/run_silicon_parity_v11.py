@@ -32,9 +32,10 @@ SEED = 42
 AUTH_TOKEN = "sugarcane"
 DEFAULT_HOST = "192.168.1.19"
 
-D1_ROOT = "/home/victor/Documents/datasets/Sugarcane Plant Diseases Dataset/Sugarcane_leafs"
-MODELS_DIR = "/home/victor/projects/sugarcane/models/v11/todos_os_6_modelos"
-REPORT_PATH = "/home/victor/projects/sugarcane/docs/05_testes_de_desempenho/08_PARIDADE_SILICIO_PC_VS_ESP32S3_V11.md"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+D1_ROOT = os.environ.get("SUGARCANE_D1_ROOT", "/home/victor/Documents/datasets/Sugarcane Plant Diseases Dataset/Sugarcane_leafs")
+MODELS_DIR = os.environ.get("SUGARCANE_MODELS_DIR", os.path.join(REPO_ROOT, "models", "v11", "todos_os_6_modelos"))
+REPORT_PATH = os.environ.get("SUGARCANE_PARITY_REPORT", os.path.join(REPO_ROOT, "docs", "05_testes_de_desempenho", "08_PARIDADE_SILICIO_PC_VS_ESP32S3_V11.md"))
 
 CLASSES_V11 = ["BacterialBlights", "Healthy", "Mosaic", "RedRot", "Rust", "Yellow"]
 
