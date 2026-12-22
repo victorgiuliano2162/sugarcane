@@ -244,13 +244,16 @@ function renderPoints() {
       fillOpacity: 0.85
     })
 
+    const confText = Number.isFinite(p.confidence) ? `${(p.confidence * 100).toFixed(1)}%` : '--'
+    const altText = Number.isFinite(p.alt_m) ? `${p.alt_m.toFixed(1)} m` : '--'
+    const chipText = Number.isFinite(p.timing?.total_chip_ms) ? `${p.timing.total_chip_ms.toFixed(1)} ms` : '--'
     const popupHtml = `
       <div style="font-size: 13px; line-height: 1.4;">
         <strong style="color: ${color}; font-size: 14px;">${p.class_name}</strong><br/>
-        <b>Confiança:</b> ${(p.confidence * 100).toFixed(1)}%<br/>
+        <b>Confiança:</b> ${confText}<br/>
         <b>Posição:</b> ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}<br/>
-        <b>Altitude:</b> ${p.alt_m?.toFixed(1) || '25.0'} m<br/>
-        <b>Latência Chip:</b> ${p.timing?.total_chip_ms?.toFixed(1) || '386.1'} ms
+        <b>Altitude:</b> ${altText}<br/>
+        <b>Latência Chip:</b> ${chipText}
       </div>
     `
     marker.bindPopup(popupHtml)

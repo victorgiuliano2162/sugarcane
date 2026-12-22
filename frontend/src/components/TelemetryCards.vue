@@ -34,7 +34,7 @@
       </div>
       <div class="memory-row">
         <span>SRAM Interna (SIMD):</span>
-        <span class="stat-bold">{{ sramKbFree }} KB</span>
+        <span class="stat-bold">{{ sramKbFree === '--' ? '--' : `${sramKbFree} KB` }}</span>
       </div>
       <div class="meter-bar">
         <div class="meter-fill" :style="{ width: `${psramPercent}%`, background: '#38bdf8' }"></div>
@@ -80,8 +80,8 @@
         {{ telemetry.fps_throughput > 0 ? `Ciclo Médio: ${(1000 / telemetry.fps_throughput).toFixed(0)} ms` : 'Aguardando inferência' }}
       </p>
       <div class="pipeline-pills">
-        <span class="pill-mini">Dec: ~102ms</span>
-        <span class="pill-mini">Inf: ~283ms</span>
+        <span class="pill-mini">Modelo: v11 (INT8)</span>
+        <span class="pill-mini">Dual-Core Fork-Join</span>
       </div>
     </div>
   </div>
@@ -98,18 +98,21 @@ const props = defineProps({
 })
 
 const psramMbFree = computed(() => {
-  const bytes = props.telemetry.psram_free_bytes || 7184320
+  const bytes = props.telemetry.psram_free_bytes
+  if (!Number.isFinite(bytes) || bytes <= 0) return '--'
   return (bytes / (1024 * 1024)).toFixed(2)
 })
 
 const psramPercent = computed(() => {
   const total = 8 * 1024 * 1024
-  const free = props.telemetry.psram_free_bytes || 7184320
+  const free = props.telemetry.psram_free_bytes
+  if (!Number.isFinite(free) || free <= 0) return 0
   return Math.min(100, Math.max(0, (free / total) * 100))
 })
 
 const sramKbFree = computed(() => {
-  const bytes = props.telemetry.sram_free_bytes || 284160
+  const bytes = props.telemetry.sram_free_bytes
+  if (!Number.isFinite(bytes) || bytes <= 0) return '--'
   return (bytes / 1024).toFixed(0)
 })
 
@@ -118,12 +121,14 @@ const gpsFix = computed(() => {
 })
 
 const tempPercent = computed(() => {
-  const t = props.telemetry.chip_temp_c || 45
+  const t = props.telemetry.chip_temp_c
+  if (!Number.isFinite(t)) return 0
   return Math.min(100, Math.max(0, (t / 85) * 100))
 })
 
 const tempColor = computed(() => {
-  const t = props.telemetry.chip_temp_c || 45
+  const t = props.telemetry.chip_temp_c
+  if (!Number.isFinite(t)) return '#64748b'
   if (t > 65) return '#ef4444'
   if (t > 55) return '#f59e0b'
   return '#10b981'

@@ -29,6 +29,11 @@
           @clear-history="handleClearHistory"
         />
       </section>
+
+      <!-- 4. Configuração e Escaneamento de Redes Wi-Fi -->
+      <section class="section-mb">
+        <WifiConfigCard />
+      </section>
     </main>
   </div>
 </template>
@@ -40,6 +45,7 @@ import TelemetryCards from './components/TelemetryCards.vue'
 import LiveInferenceCard from './components/LiveInferenceCard.vue'
 import MapViewer from './components/MapViewer.vue'
 import InspectionsTable from './components/InspectionsTable.vue'
+import WifiConfigCard from './components/WifiConfigCard.vue'
 
 const wsConnected = ref(false)
 let ws = null
@@ -86,21 +92,29 @@ async function loadHistoryFromESP32() {
       if (!line) continue
       const cols = line.split(',')
       if (cols.length >= 7) {
-        const infMs = parseFloat(cols[8]) || 283.4
-        const decMs = parseFloat(cols[9]) || 86.2
+        const parseNum = (v) => {
+          const n = parseFloat(v)
+          return Number.isFinite(n) ? n : null
+        }
+        const infMs = parseNum(cols[8])
+        const decMs = parseNum(cols[9])
+        const parsedLat = parseNum(cols[2])
+        const parsedLon = parseNum(cols[3])
+        const parsedAlt = parseNum(cols[4])
+        const parsedConf = parseNum(cols[6])
         items.push({
-          id: parseInt(cols[0]) || i,
-          timestamp: parseInt(cols[1]) || Math.floor(Date.now() / 1000),
-          lat: parseFloat(cols[2]) || -8.05389,
-          lon: parseFloat(cols[3]) || -34.88105,
-          alt_m: parseFloat(cols[4]) || 24.5,
+          id: Number.isFinite(parseInt(cols[0])) ? parseInt(cols[0]) : i,
+          timestamp: Number.isFinite(parseInt(cols[1])) ? parseInt(cols[1]) : null,
+          lat: parsedLat,
+          lon: parsedLon,
+          alt_m: parsedAlt,
           class_name: cols[5],
-          confidence: parseFloat(cols[6]) || 0.85,
+          confidence: parsedConf,
           anomaly_alert: !['Healthy', 'Healthy Leaves'].includes(cols[5]),
           timing: {
             decode_ms: decMs,
             inference_ms: infMs,
-            total_chip_ms: decMs + infMs
+            total_chip_ms: (decMs !== null && infMs !== null) ? decMs + infMs : null
           }
         })
       }
@@ -159,20 +173,27 @@ function setupWebSocket() {
         if (data.type === 'telemetry') {
           telemetry.value = { ...telemetry.value, ...data }
         } else if (data.type === 'diagnosis' || data.classe || data.class_name) {
-          const className = data.class_name || data.classe || 'RedRot'
+          const className = data.class_name ?? data.classe ?? '--'
+          const gpsValid = Boolean(telemetry.value.gps?.fix)
+          const rawLat = Number.isFinite(data.lat) ? data.lat : (gpsValid && Number.isFinite(telemetry.value.gps?.lat) ? telemetry.value.gps.lat : 0)
+          const rawLon = Number.isFinite(data.lon) ? data.lon : (gpsValid && Number.isFinite(telemetry.value.gps?.lon) ? telemetry.value.gps.lon : 0)
+          const rawAlt = Number.isFinite(data.alt_m) ? data.alt_m : (gpsValid && Number.isFinite(telemetry.value.gps?.alt_m) ? telemetry.value.gps.alt_m : 0)
+          const rawDec = Number.isFinite(data.tempo_decode_ms) ? data.tempo_decode_ms : null
+          const rawInf = Number.isFinite(data.tempo_ms) ? data.tempo_ms : null
+          const rawConf = Number.isFinite(data.confidence) ? data.confidence : (Number.isFinite(data.confianca) ? data.confianca : null)
           const item = {
-            id: data.id || (inspections.value.length + 1),
-            timestamp: data.timestamp || Math.floor(Date.now() / 1000),
+            id: data.id ?? (inspections.value.length + 1),
+            timestamp: data.timestamp ?? Math.floor(Date.now() / 1000),
             class_name: className,
-            confidence: data.confidence !== undefined ? data.confidence : (data.confianca || 0.85),
+            confidence: rawConf,
             anomaly_alert: !['Healthy', 'Healthy Leaves'].includes(className),
-            lat: data.lat || telemetry.value.gps?.lat || -8.05389,
-            lon: data.lon || telemetry.value.gps?.lon || -34.88105,
-            alt_m: data.alt_m || telemetry.value.gps?.alt_m || 24.5,
-            timing: data.timing || {
-              decode_ms: data.tempo_decode_ms || 102.7,
-              inference_ms: data.tempo_ms || 283.4,
-              total_chip_ms: (data.tempo_decode_ms || 102.7) + (data.tempo_ms || 283.4)
+            lat: rawLat,
+            lon: rawLon,
+            alt_m: rawAlt,
+            timing: data.timing ?? {
+              decode_ms: rawDec,
+              inference_ms: rawInf,
+              total_chip_ms: (rawDec !== null && rawInf !== null) ? rawDec + rawInf : null
             }
           }
 

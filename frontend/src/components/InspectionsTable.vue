@@ -65,17 +65,17 @@
             </td>
             <td>
               <span class="badge" :class="getConfidenceBadge(item.confidence)">
-                {{ (item.confidence * 100).toFixed(1) }}%
+                {{ Number.isFinite(item.confidence) ? `${(item.confidence * 100).toFixed(1)}%` : '--' }}
               </span>
             </td>
             <td class="font-mono text-dim">
-              {{ item.lat ? `${item.lat.toFixed(5)}, ${item.lon.toFixed(5)}` : '--' }}
+              {{ (Number.isFinite(item.lat) && Number.isFinite(item.lon) && !(item.lat === 0 && item.lon === 0)) ? `${item.lat.toFixed(5)}, ${item.lon.toFixed(5)}` : '--' }}
             </td>
             <td class="font-mono text-dim">
-              {{ item.alt_m ? `${item.alt_m.toFixed(1)} m` : '--' }}
+              {{ (Number.isFinite(item.alt_m) && item.alt_m !== 0) ? `${item.alt_m.toFixed(1)} m` : '--' }}
             </td>
             <td class="font-mono text-dim">
-              {{ item.timing?.total_chip_ms ? `${item.timing.total_chip_ms.toFixed(1)} ms` : (item.inference_ms ? `${(item.inference_ms + (item.decode_ms || 102)).toFixed(1)} ms` : '~386 ms') }}
+              {{ formatChipLatency(item) }}
             </td>
           </tr>
           <tr v-if="paginatedList.length === 0">
@@ -158,7 +158,18 @@ function getClassColor(name) {
   return classColors[name] || '#10b981'
 }
 
+function formatChipLatency(item) {
+  if (Number.isFinite(item.timing?.total_chip_ms)) {
+    return `${item.timing.total_chip_ms.toFixed(1)} ms`
+  }
+  if (Number.isFinite(item.inference_ms) && Number.isFinite(item.decode_ms)) {
+    return `${(item.inference_ms + item.decode_ms).toFixed(1)} ms`
+  }
+  return '--'
+}
+
 function getConfidenceBadge(c) {
+  if (!Number.isFinite(c)) return 'badge-neutral'
   if (c >= 0.85) return 'badge-success'
   if (c >= 0.70) return 'badge-warning'
   return 'badge-danger'

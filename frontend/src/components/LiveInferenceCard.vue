@@ -17,35 +17,36 @@
           <span class="diag-en">({{ latestDiagnosis.class_name }})</span>
         </div>
         <div class="confidence-badge" :style="{ borderColor: confColor, color: confColor }">
-          {{ (latestDiagnosis.confidence * 100).toFixed(1) }}%
+          {{ Number.isFinite(latestDiagnosis.confidence) ? `${(latestDiagnosis.confidence * 100).toFixed(1)}%` : '--' }}
         </div>
       </div>
 
       <!-- Barra de Confiança -->
       <div class="conf-meter">
-        <div class="conf-fill" :style="{ width: `${latestDiagnosis.confidence * 100}%`, background: confColor }"></div>
+        <div class="conf-fill" :style="{ width: `${Number.isFinite(latestDiagnosis.confidence) ? latestDiagnosis.confidence * 100 : 0}%`, background: confColor }"></div>
       </div>
 
       <!-- Métricas de Latência On-Chip -->
       <div class="timing-grid">
         <div class="timing-item">
           <span class="timing-label">Decodificação JPEG</span>
-          <span class="timing-val">{{ latestDiagnosis.timing?.decode_ms?.toFixed(1) || '102.7' }} ms</span>
+          <span class="timing-val">{{ Number.isFinite(latestDiagnosis.timing?.decode_ms) ? `${latestDiagnosis.timing.decode_ms.toFixed(1)} ms` : '--' }}</span>
         </div>
         <div class="timing-item">
           <span class="timing-label">Inferência INT8</span>
-          <span class="timing-val">{{ latestDiagnosis.timing?.inference_ms?.toFixed(1) || '283.4' }} ms</span>
+          <span class="timing-val">{{ Number.isFinite(latestDiagnosis.timing?.inference_ms) ? `${latestDiagnosis.timing.inference_ms.toFixed(1)} ms` : '--' }}</span>
         </div>
         <div class="timing-item">
           <span class="timing-label">Ciclo no Chip</span>
-          <span class="timing-val highlight">{{ latestDiagnosis.timing?.total_chip_ms?.toFixed(1) || '386.1' }} ms</span>
+          <span class="timing-val highlight">{{ Number.isFinite(latestDiagnosis.timing?.total_chip_ms) ? `${latestDiagnosis.timing.total_chip_ms.toFixed(1)} ms` : '--' }}</span>
         </div>
       </div>
 
       <!-- Metadados de Posição -->
       <div class="geo-footer">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-        <span>Lat: {{ latestDiagnosis.lat?.toFixed(5) || '-8.05389' }} | Lon: {{ latestDiagnosis.lon?.toFixed(5) || '-34.88105' }} | Alt: {{ latestDiagnosis.alt_m?.toFixed(1) || '24.5' }}m</span>
+        <span v-if="hasValidCoords">Lat: {{ latestDiagnosis.lat.toFixed(5) }} | Lon: {{ latestDiagnosis.lon.toFixed(5) }} | Alt: {{ Number.isFinite(latestDiagnosis.alt_m) ? `${latestDiagnosis.alt_m.toFixed(1)}m` : '--' }}</span>
+        <span v-else>GPS sem fix (aguardando coordenadas válidas)</span>
       </div>
     </div>
 
@@ -137,6 +138,12 @@ function classTranslation(name) {
 
 const alertBadgeClass = computed(() => {
   return props.latestDiagnosis.anomaly_alert ? 'badge-danger' : 'badge-success'
+})
+
+const hasValidCoords = computed(() => {
+  const lat = props.latestDiagnosis.lat
+  const lon = props.latestDiagnosis.lon
+  return Number.isFinite(lat) && Number.isFinite(lon) && !(lat === 0 && lon === 0)
 })
 
 const confColor = computed(() => {
