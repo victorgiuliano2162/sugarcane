@@ -68,7 +68,9 @@ Este diretório concentra toda a documentação técnica, relatórios de benchma
 | 02 | [02_FASE1_PSRAM_80MHZ_BOXACC8B_REDE_E_V08.md](04_otimizacao_hardware_e_firmware/02_FASE1_PSRAM_80MHZ_BOXACC8B_REDE_E_V08.md) | Relatório da Fase 1: `uploadfs` do `v08`, Octal PSRAM @ 80 MHz DDR, `-O2`, `BoxAccumulator` 8 B e `WIFI_PS_NONE`. |
 | 03 | [03_ESPECIFICACAO_DASHBOARD_VUE3_TELEMETRIA_E_GPS.md](04_otimizacao_hardware_e_firmware/03_ESPECIFICACAO_DASHBOARD_VUE3_TELEMETRIA_E_GPS.md) | Especificação da SPA Vue.js 3 offline, rede híbrida STA/SoftAP, mDNS, telemetria 1 Hz, CSV e driver GPS NEO-6M. |
 | 04 | [04_FASE2_HOMOLOGACAO_DASHBOARD_VUE3_E_TELEMETRIA.md](04_otimizacao_hardware_e_firmware/04_FASE2_HOMOLOGACAO_DASHBOARD_VUE3_E_TELEMETRIA.md) | Homologação em silício da Fase 2: assets Gzip (`89,1 KB`), sensor térmico, `/storage/inspections.csv` e mutex `s_ws_mutex`. |
-| 05 | [05_PLANO_ACELERACAO_INFERENCIA_V11_ESP32S3.md](04_otimizacao_hardware_e_firmware/05_PLANO_ACELERACAO_INFERENCIA_V11_ESP32S3.md) | Registro do experimento SMP, decisão arquitetural (`α=0.35@192`) e plano de aceleração em 5 marcos (`M0`–`M4`) com protocolos `T1`–`T5`. |
+| 05 | [05_PLANO_ACELERACAO_INFERENCIA_V11_ESP32S3.md](04_otimizacao_hardware_e_firmware/05_PLANO_ACELERACAO_INFERENCIA_V11_ESP32S3.md) | Registro do experimento SMP, decisão arquitetural (`α=0.35@192`) e plano de aceleração em 5 marcos (`M0`–`M4`) com protocolos `T1`–`T6`. |
+| 06 | [06_GUIA_MICROPROFILER_CAMADAS_TFLM_ESP32S3.md](04_otimizacao_hardware_e_firmware/06_GUIA_MICROPROFILER_CAMADAS_TFLM_ESP32S3.md) | Guia reprodutível do `MicroProfiler` (`#ifdef ENABLE_TFLM_PROFILER` + `ai_edge_litert`) e tabela completa dos 65 operadores cruzados com *shapes*. |
+| 07 | [07_COMPARATIVO_TFLITE_MICRO_VS_ESP_DL.md](04_otimizacao_hardware_e_firmware/07_COMPARATIVO_TFLITE_MICRO_VS_ESP_DL.md) | Comparativo arquitetural `TFLite Micro + esp-nn` vs. `ESP-DL` (ferramentas, prós/contras, Go/No-Go e roteiro da PoC `M4`). |
 
 ---
 

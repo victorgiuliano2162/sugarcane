@@ -344,4 +344,11 @@ Coletado em silício com configuração **`M1.3`** (`DCACHE 64KB / LINE 64B / AS
 | 9 | `OP[61]` `CONV_2D` | `10,18 ms` | `2,75%` | Projeção final `1280` ch (`6×6`) |
 | 10 | `OP[13]` `CONV_2D` | `7,96 ms` | `2,15%` | Bloco intermediário |
 
-> **Descoberta-chave para a `v12` (`M3`):** `OP[00]` + `OP[03]` sozinhos consomem **`127,52 ms` (`34,48%`)** e os 5 primeiros operadores (`OP[00..04]`) consomem **`175,13 ms` (`47,36%`)**. Já a projeção final `1280` ch (`OP[61]`) consome apenas **`10,18 ms` (`2,75%`)**. Reduzir a resolução de entrada (`192×192 → 160×160`) ou o custo do stem/bloco 1 terá muito mais impacto em latência do que apenas cortar a cabeça final.
+> **Descoberta-chave para a `v12` (`M3`):** `OP[00]` + `OP[03]` sozinhos consomem **`127,52 ms` (`34,48%`)** e os 5 primeiros operadores (`OP[00..04]`) consomem **`175,13 ms` (`47,36%`)**. Já a projeção final `1280` ch (`OP[61]`) consome apenas **`10,18 ms` (`2,75%`)**. Reduzir a resolução de entrada (`192×192 → 160×160`) ou o custo do stem/bloco 1 terá muito mais impacto em latência do que apenas cortar a cabeça final. Tabela completa dos 65 operadores e passo a passo de reprodução em [06_GUIA_MICROPROFILER_CAMADAS_TFLM_ESP32S3.md](06_GUIA_MICROPROFILER_CAMADAS_TFLM_ESP32S3.md). Comparativo `TFLite Micro` vs. `ESP-DL` em [07_COMPARATIVO_TFLITE_MICRO_VS_ESP_DL.md](07_COMPARATIVO_TFLITE_MICRO_VS_ESP_DL.md).
+>
+> **Decisões registradas (`2026-12-22`):**
+> - **QEMU:** focar apenas em **Docker + QEMU** (sem `k3s` por ora).
+> - **Prioridade de modelo (`v12`):** otimizar **latência e acurácia** (redução de tamanho `.tflite` não é objetivo prioritário com `10 MB` LittleFS e `3,35 MB` PSRAM livres).
+> - **T6 Camada B (`[env:esp32-s3-profile]`):** opcional / baixa prioridade (folga de memória já confirmada pela Camada A).
+> - **Credenciais Wi-Fi:** mantidas hardcoded por decisão explícita do autor.
+> - **Ordem sugerida:** executar primeiro a **Auditoria `F0`** para travar a régua científica antes da PoC **`ESP-DL` (`M4`)** e do treino **`v12` (`M3`)**.
