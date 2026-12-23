@@ -6,12 +6,50 @@
 
 ---
 
-## 1. Sumário Executivo (Principais Achados)
+## 0. Datasets Auditados, Definições e Metodologia
+
+### 0.1. Identificação Completa dos Datasets (`D1`, `D2` e `D3`)
+
+| Código | Nome Completo do Dataset (Origem Local) | Variável de Ambiente / Pasta | Total | Classes / Estrutura | Papel na Avaliação `v11` |
+| :-: | :--- | :--- | :-: | :--- | :--- |
+| **`D1`** | **Sugarcane Plant Diseases Dataset** (`Sugarcane_leafs`) | `SUGARCANE_D1_ROOT` (`.../Sugarcane Plant Diseases Dataset/Sugarcane_leafs`) | **`19.926`** | **6 classes:** `BacterialBlights`, `Healthy`, `Mosaic`, `RedRot`, `Rust`, `Yellow` | Base de treino/validação/teste hold-out cego da geração `v11` (close-ups macro de folha única, com *augmentation* offline no dataset original). |
+| **`D2`** | **Sugarcane Leaf Image Dataset** (`Sugarcane leaf image dataset-20261106...`) | `SUGARCANE_D2_ROOT` (`.../Sugarcane leaf image dataset`) | **`6.748`** | **11 classes** organizadas em 3 blocos lógicos:<br>• **`D2-B1` (4 equivalentes):** `Healthy Leaves` (`→ Healthy`), `BrownRust` (`→ Rust`), `Viral Disease` (`→ Mosaic`), `Yellow Leaf` (`→ Yellow`)<br>• **`D2-B2` (4 similares foliares):** `Banded Chlorosis`, `Grassy shoot`, `Brown Spot`, `Pokkah Boeng`<br>• **`D2-B3` (3 True OOD):** `Sett Rot`, `smut`, `Dried Leaves` | Base independente usada nas gerações `v07`–`v10`. Na `v11`, `D2-B1` mede generalização *cross-domain* e `D2-B3` fornece amostras **Out-of-Distribution (OOD)** reais. |
+| **`D3`** | **Sugarcane Archive** (`sugar-cane/archive`) | `SUGARCANE_D3_ROOT` (`.../sugar-cane/archive`) | **`2.521`** | **5 classes:** `Healthy` (`522`), `Mosaic` (`462`), `RedRot` (`518`), `Rust` (`514`), `Yellow` (`505`) | Originalmente tratado no `P1` como teste de invariância de enquadramento/origem; auditado nesta etapa quanto à sobreposição com `D1`. |
+
+### 0.2. Glossário Técnico e Definições das Métricas
+
+- **Hash Criptográfico `MD5`:** assinatura exata de 128 bits sobre os bytes do arquivo. Qualquer alteração mínima (recompressão JPEG→PNG, redimensionamento, espelhamento ou mudança de metadado EXIF) gera um MD5 completamente diferente — portanto, `MD5 = 0%` **não garante** ausência de imagens repetidas.
+- **`dHash` (Difference Hash) 64-bit:** assinatura perceptual baseada na estrutura visual da imagem. A imagem é convertida para escala de cinza, redimensionada para `9×8` pixels e cada bit registra se o pixel à direita é mais claro que o pixel à esquerda (`8×8 = 64` bits). É robusto a recompressão, mudança de formato e redimensionamento.
+- **Invariância ao Grupo Diedral $D_4$:** conjunto das **8 simetrias rígidas de um quadrado** (4 rotações de `0°/90°/180°/270°` × 2 estados de espelhamento horizontal). Para detectar imagens giradas ou espelhadas por *data augmentation*, computamos os 8 `dHash` de cada imagem de consulta e tomamos a menor distância contra `D1`: $d_{D_4}(x, D_1) = \min_{g \in D_4,\, y \in D_1} \text{Hamming}(g(x), y)$.
+- **Distância de Hamming (`d`):** número de bits diferentes (de `0` a `64`) entre dois `dHash`. `d = 0` indica estrutura visual idêntica; `d ≤ 4` indica quase-duplicata forte; `d ≤ 6` indica quase-duplicata moderada (ex.: recorte leve).
+- **Vazamento *Cross-Dataset* (*Data Leakage*):** quando imagens usadas na avaliação de "generalização externa" derivam das mesmas fotos originais presentes no conjunto de treinamento, inflando artificialmente a acurácia medida.
+- ***Domain Shift* (Deslocamento de Domínio):** mudança na distribuição visual entre treino e teste (ex.: close-up macro de folha única em `D1` vs. moita em campo aberto ou folha fina sobre bancada branca em `D2-B1`), mesmo quando o rótulo semântico da doença é equivalente.
+- **OOD (*Out-of-Distribution*):** amostras de classes que o modelo nunca viu no treino (`D2-B3`: `Sett Rot`, `smut`, `Dried Leaves`) e que deveriam gerar alta incerteza / baixa confiança para permitir rejeição segura.
+- **Escores de Incerteza OOD:**
+  - **`1 - MSP` (*Maximum Softmax Probability*):** $1 - \max_c p(c)$ — quanto menor a confiança máxima, maior o escore OOD.
+  - **Entropia de Shannon:** $H(p) = -\sum_c p(c)\log_2 p(c)$ — mede a dispersão da distribuição de probabilidades entre as 6 classes.
+  - **`1 - Margem`:** $1 - (p_{(1)} - p_{(2)})$ — mede quão próximas estão a 1ª e a 2ª classes mais prováveis.
+- **`AUROC OOD` (*Area Under the ROC Curve*):** probabilidade de o escore de incerteza atribuir um valor maior a uma amostra OOD do que a uma amostra em-domínio (ID). `50%` = acaso puro; `100%` = separação perfeita.
+- **`FPR@95%TPR`:** taxa de falsos positivos (amostras ID rejeitadas por engano) quando o limiar é ajustado para capturar `95%` das amostras OOD. **Quanto menor, melhor.**
+- **`ECE` (*Expected Calibration Error*, 10 bins):** diferença média ponderada entre a confiança declarada pelo modelo e a acurácia real observada em cada faixa de confiança. **Quanto menor, melhor** (modelo bem calibrado).
+
+---
+
+## 1. Sumário Executivo (Principais Achados e Como Foram Possibilitados)
 
 1. **Sobreposição `D3 → D1` (`2.521` imagens — ACHADO CRÍTICO):** **`0` (0,0%)** duplicatas exatas MD5, porém **`2.504` (99,33%)** com `dHash(D4) = 0` e **`2.521` (100,00%)** com `d ≤ 4` (**`2.516/2.521 = 99,80%`** na mesma classe). A inspeção visual confirma que **`D1` foi gerado por *data augmentation* offline (`resized_`, `flipped_horiz_`, `zoomed_`, grayscale) diretamente sobre as imagens-fonte de `D3`**. Na amostra avaliada no `P1` (`230` imgs), **`100%` (230/230)** estão sobrepostas a `D1` (**`0` imagens inéditas**): portanto, os `93,91%` em `D3` **não medem generalização externa**, apenas invariância a recompressão/enquadramento sobre o mesmo conjunto-fonte.
 2. **Sobreposição `D2 → D1` (`6.748` imagens):** **`0` (0,0%)** duplicatas MD5 e apenas **`35` (0,52%)** com `d = 0`. Embora `2.191` (`32,47%`) tenham `d ≤ 6`, apenas **`168/2.191` (`7,67%`)** coincidem em classe (esperado por acaso em fotos de folha fina sobre bancada clara de baixo gradiente horizontal), confirmando que **`D2` é um domínio genuinamente independente de `D1`**.
 3. **Desagregação OOD (`AUROC` por Entropia, campeão `01`):** ao separar os regimes em vez de misturá-los, o `AUROC OOD` em-domínio (**`D1 vs D2-B3`**) salta para **`86.25%`** (`FPR@95%TPR = 36.11%`, `ECE D1 = 2.42%`), enquanto no regime *cross-domain* (**`D2-B1 vs D2-B3`**) cai para **`52.34%`** (`FPR@95%TPR = 87.75%`, `ECE D2-B1 = 44.88%`). O valor agregado publicado antes (`~67,8%`) era uma média distorcida entre dois regimes opostos!
 4. **Auditoria de `D2-B1` (`21.0%` no campeão `01`):** a queda severa não é uniforme entre as 4 classes — os resultados abaixo isolam exatamente quais pares sofrem *domain shift* fotométrico/enquadramento e quais sofrem colapso de rótulo/sintomatologia.
+
+### 1.1. Como Cada Achado Foi Possibilitado (Cadeia de Evidência)
+
+| Achado | Por que estava oculto antes | Mecanismo da Auditoria `F0` que o revelou |
+| :--- | :--- | :--- |
+| **`D3 ⊂ D1` (`100%` com `d ≤ 4`)** | A auditoria anterior usava apenas `MD5` exato; como `D1` contém versões redimensionadas/espelhadas/recompactadas das fotos `.jpeg` de `D3`, o `MD5` dava `0%`. | Combinação de **`dHash` 64-bit invariante às 8 simetrias de $D_4$** vetorizado sobre todas as `29.195` imagens + verificação da **taxa de concordância de classe (`99,80%`)** + **prancha visual pareada** (`fig_f0_exemplos_sobreposicao_d1_d3.png`) exibindo explicitamente `D3: healthy (1).jpeg` ↔ `D1: resized_healthy (1).jpeg`. |
+| **`D2` é independente de `D1`** | O percentual bruto de `d ≤ 6` em `D2 → D1` (`32,47%`) poderia sugerir sobreposição se lido isoladamente. | Cruzamento de **taxa de coincidência de classe nos vizinhos `d ≤ 6` (`7,67%` em `D2` vs. `99,80%` em `D3`)** + `d = 0` de apenas `0,52%` + histograma comparativo (`fig_f0_ood_e_sobreposicao.png`), mostrando que o sinal em `D2` é ruído de fundo uniforme (bancada branca) e não cópia de fotos. |
+| **Colapso de `D2-B1` = *Domain Shift* de enquadramento/fundo** | Apenas a acurácia agregada (`21,0%`) não distinguia entre rótulos errados no dataset e mudança visual de câmera/cenário. | Triangulação de 3 evidências: (i) **matriz de confusão por subpasta** (`Healthy Leaves → 60% RedRot`; `Viral Disease → 50% Yellow`; `Yellow Leaf → 68% acerto`); (ii) **perfil fotométrico/geométrico** (`RGB médio ~158` em `D2-B1` vs. `~120` em `D1`); e (iii) **prancha visual lado a lado** (`fig_f0_prancha_d1_vs_d2_b1.png`) revelando close-up macro em `D1` vs. moita/bancada branca em `D2-B1`. |
+| **Dois regimes opostos no `AUROC OOD` (`86,25%` vs. `52,34%`)** | O cálculo anterior agregava `D1 + D2-B1` como um único conjunto "ID" contra `D2-B3` ("OOD"), produzindo `~68%` e mascarando a real capacidade OOD em-domínio. | Recálculo exato da curva ROC (`AUROC` e `FPR@95%TPR` por `Entropia`, `1-MSP` e `1-Margem`) e `ECE` nos **6 CSVs `P1`** mantendo **`D1 vs D2-B3`** estritamente separado de **`D2-B1 vs D2-B3`**. |
 
 ---
 
