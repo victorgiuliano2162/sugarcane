@@ -43,6 +43,7 @@ Este diretório concentra toda a documentação técnica, relatórios de benchma
 | 07 | [07_ANALISE_COMPARATIVA_TREINAMENTOS_V07_A_V10.md](02_engenharia_de_dados_e_modelos/07_ANALISE_COMPARATIVA_TREINAMENTOS_V07_A_V10.md) | Análise comparativa consolidada dos treinamentos `v07` a `v10` (métricas Float32/Int8, recall por classe e co-design). |
 | 08 | [08_RASTREABILIDADE_TAXONOMIA_E_IMPACTO_CODIGO_V07_A_V11.md](02_engenharia_de_dados_e_modelos/08_RASTREABILIDADE_TAXONOMIA_E_IMPACTO_CODIGO_V07_A_V11.md) | Rastreabilidade da taxonomia `v07`→`v11` (11→6 classes) e impacto no firmware, frontend e scripts. |
 | 09 | [09_AVALIACAO_ESTRATEGIA_V11_E_OPORTUNIDADES_DE_MELHORIA.md](02_engenharia_de_dados_e_modelos/09_AVALIACAO_ESTRATEGIA_V11_E_OPORTUNIDADES_DE_MELHORIA.md) | Auditoria da estratégia `v11`, diagnóstico do `D2-B1`/`AUROC OOD` e roadmap priorizado `v12`. |
+| 10 | [10_AUDITORIA_CRUZADA_DATASETS_F0_D1_D2_D3.md](02_engenharia_de_dados_e_modelos/10_AUDITORIA_CRUZADA_DATASETS_F0_D1_D2_D3.md) | Auditoria `F0` (`29.195` imgs): prova forense `D3 ⊂ D1` (`100%` `d≤4`), inspeção visual `D2-B1` e `AUROC OOD`/`ECE` desagregados. |
 
 ---
 

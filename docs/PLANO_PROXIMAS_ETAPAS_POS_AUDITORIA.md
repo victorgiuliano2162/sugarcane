@@ -86,9 +86,9 @@ flowchart TD
 **Recursos:** `PC Local` (Zero GPU, Zero Placa) · **Referência:** [09_AVALIACAO_ESTRATEGIA_V11_E_OPORTUNIDADES_DE_MELHORIA.md](02_engenharia_de_dados_e_modelos/09_AVALIACAO_ESTRATEGIA_V11_E_OPORTUNIDADES_DE_MELHORIA.md)  
 **Objetivo:** validar a integridade dos conjuntos `D2-B1` e `D3` antes de gastar tempo de GPU na `v12`.
 
-- [ ] **1.1** Calcular `dHash` invariante a $D_4$ cruzado entre **`D1 × D3`** e **`D1 × D2`** para medir a fração exata de quase-duplicatas (confirmar se os `~94%` em `D3` medem generalização real ou sobreposição de origem).
-- [ ] **1.2** Auditar visual e estatisticamente a equivalência de classes assumida em **`D2-B1`** (`Healthy Leaves↔Healthy`, `BrownRust↔Rust`, `Viral Disease↔Mosaic`, `Yellow Leaf↔Yellow`), gerando pranchas de amostras e matriz de equivalência verificada (separando ruído de rótulo de *domain shift* real).
-- [ ] **1.3** Recalcular nos CSVs `v11_0*_P1.csv` o **`AUROC OOD`**, **`FPR@95%TPR`** e **`ECE`** desagregando **`D1 vs D2-B3`** (em-domínio) de **`D2-B1 vs D2-B3`** (*cross-domain*).
+- [x] **1.1** Calcular `dHash` invariante a $D_4$ cruzado entre **`D1 × D3`** e **`D1 × D2`** para medir a fração exata de quase-duplicatas (`22/12/2026`: comprovado `D3 ⊂ D1` em `100%` com `d ≤ 4`, `99,33%` com `d = 0`; `D2` independente).
+- [x] **1.2** Auditar visual e estatisticamente a equivalência de classes assumida em **`D2-B1`** (`22/12/2026`: prancha `fig_f0_prancha_d1_vs_d2_b1.png` + matriz de confusão confirmando *domain shift* extremo de enquadramento/fundo).
+- [x] **1.3** Recalcular nos CSVs `v11_0*_P1.csv` o **`AUROC OOD`**, **`FPR@95%TPR`** e **`ECE`** desagregando **`D1 vs D2-B3`** (`86,25%` no campeão `01`) de **`D2-B1 vs D2-B3`** (`52,34%`).
 
 **Entregáveis:** `scripts/audit_cross_dataset_f0.py` e `docs/02_engenharia_de_dados_e_modelos/10_AUDITORIA_CRUZADA_DATASETS_F0_D1_D2_D3.md`.  
 **Critério de Aceite:** fração de sobreposição `D1×D3` reportada, nova acurácia `D2-B1` recalculada apenas sobre classes verificadas e métricas OOD separadas por regime.

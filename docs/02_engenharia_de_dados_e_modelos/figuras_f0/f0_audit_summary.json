@@ -1,0 +1,920 @@
+{
+  "timestamp": "2026-12-22 21:04:41",
+  "counts": {
+    "D1": 19926,
+    "D2": 6748,
+    "D3": 2521,
+    "errors": 0
+  },
+  "overlap_d3_to_d1": {
+    "n": 2521,
+    "md5": 0,
+    "md5_pct": 0.0,
+    "d0": 2504,
+    "d0_pct": 99.33,
+    "d4": 2521,
+    "d4_pct": 100.0,
+    "d6": 2521,
+    "d6_pct": 100.0,
+    "d8": 2521,
+    "d8_pct": 100.0,
+    "same_cls_le6": 2516,
+    "by_cls": {
+      "Healthy": {
+        "n": 522,
+        "md5": 0,
+        "d0": 519,
+        "d4": 522,
+        "d6": 522,
+        "d8": 522,
+        "same_cls_le6": 522
+      },
+      "Mosaic": {
+        "n": 462,
+        "md5": 0,
+        "d0": 460,
+        "d4": 462,
+        "d6": 462,
+        "d8": 462,
+        "same_cls_le6": 459
+      },
+      "RedRot": {
+        "n": 518,
+        "md5": 0,
+        "d0": 514,
+        "d4": 518,
+        "d6": 518,
+        "d8": 518,
+        "same_cls_le6": 518
+      },
+      "Rust": {
+        "n": 514,
+        "md5": 0,
+        "d0": 508,
+        "d4": 514,
+        "d6": 514,
+        "d8": 514,
+        "same_cls_le6": 514
+      },
+      "Yellow": {
+        "n": 505,
+        "md5": 0,
+        "d0": 503,
+        "d4": 505,
+        "d6": 505,
+        "d8": 505,
+        "same_cls_le6": 503
+      }
+    }
+  },
+  "overlap_d2_to_d1": {
+    "n": 6748,
+    "md5": 0,
+    "md5_pct": 0.0,
+    "d0": 35,
+    "d0_pct": 0.52,
+    "d4": 953,
+    "d4_pct": 14.12,
+    "d6": 2191,
+    "d6_pct": 32.47,
+    "d8": 3572,
+    "d8_pct": 52.93,
+    "same_cls_le6": 168,
+    "by_cls": {
+      "Healthy Leaves": {
+        "n": 430,
+        "md5": 0,
+        "d0": 0,
+        "d4": 46,
+        "d6": 102,
+        "d8": 178,
+        "same_cls_le6": 48
+      },
+      "BrownRust": {
+        "n": 314,
+        "md5": 0,
+        "d0": 0,
+        "d4": 69,
+        "d6": 168,
+        "d8": 217,
+        "same_cls_le6": 0
+      },
+      "Viral Disease": {
+        "n": 663,
+        "md5": 0,
+        "d0": 3,
+        "d4": 147,
+        "d6": 384,
+        "d8": 573,
+        "same_cls_le6": 107
+      },
+      "Yellow Leaf": {
+        "n": 1194,
+        "md5": 0,
+        "d0": 7,
+        "d4": 234,
+        "d6": 471,
+        "d8": 764,
+        "same_cls_le6": 13
+      },
+      "Banded Chlorosis": {
+        "n": 471,
+        "md5": 0,
+        "d0": 0,
+        "d4": 129,
+        "d6": 228,
+        "d8": 339,
+        "same_cls_le6": 0
+      },
+      "Grassy shoot": {
+        "n": 346,
+        "md5": 0,
+        "d0": 0,
+        "d4": 0,
+        "d6": 1,
+        "d8": 12,
+        "same_cls_le6": 0
+      },
+      "Brown Spot": {
+        "n": 1722,
+        "md5": 0,
+        "d0": 25,
+        "d4": 234,
+        "d6": 535,
+        "d8": 959,
+        "same_cls_le6": 0
+      },
+      "Pokkah Boeng": {
+        "n": 297,
+        "md5": 0,
+        "d0": 0,
+        "d4": 15,
+        "d6": 74,
+        "d8": 111,
+        "same_cls_le6": 0
+      },
+      "Sett Rot": {
+        "n": 652,
+        "md5": 0,
+        "d0": 0,
+        "d4": 0,
+        "d6": 6,
+        "d8": 30,
+        "same_cls_le6": 0
+      },
+      "smut": {
+        "n": 316,
+        "md5": 0,
+        "d0": 0,
+        "d4": 19,
+        "d6": 91,
+        "d8": 148,
+        "same_cls_le6": 0
+      },
+      "Dried Leaves": {
+        "n": 343,
+        "md5": 0,
+        "d0": 0,
+        "d4": 60,
+        "d6": 131,
+        "d8": 241,
+        "same_cls_le6": 0
+      }
+    }
+  },
+  "photometric": {
+    "D1": {
+      "BacterialBlights": {
+        "n": 4800,
+        "med_w": 224,
+        "med_h": 224,
+        "mean_r": 100.8,
+        "mean_g": 104.1,
+        "mean_b": 88.9
+      },
+      "Healthy": {
+        "n": 3132,
+        "med_w": 493,
+        "med_h": 1040,
+        "mean_r": 113.6,
+        "mean_g": 127.1,
+        "mean_b": 98.9
+      },
+      "Mosaic": {
+        "n": 2772,
+        "med_w": 624,
+        "med_h": 1040,
+        "mean_r": 121.0,
+        "mean_g": 130.6,
+        "mean_b": 97.2
+      },
+      "RedRot": {
+        "n": 3108,
+        "med_w": 493,
+        "med_h": 908,
+        "mean_r": 123.0,
+        "mean_g": 124.1,
+        "mean_b": 107.0
+      },
+      "Rust": {
+        "n": 3084,
+        "med_w": 780,
+        "med_h": 1040,
+        "mean_r": 120.2,
+        "mean_g": 122.5,
+        "mean_b": 102.0
+      },
+      "Yellow": {
+        "n": 3030,
+        "med_w": 493,
+        "med_h": 1040,
+        "mean_r": 131.3,
+        "mean_g": 132.2,
+        "mean_b": 101.8
+      }
+    },
+    "D2": {
+      "Banded Chlorosis": {
+        "n": 471,
+        "med_w": 768,
+        "med_h": 1024,
+        "mean_r": 157.7,
+        "mean_g": 159.1,
+        "mean_b": 152.8
+      },
+      "Brown Spot": {
+        "n": 1722,
+        "med_w": 768,
+        "med_h": 1024,
+        "mean_r": 145.8,
+        "mean_g": 149.7,
+        "mean_b": 135.1
+      },
+      "BrownRust": {
+        "n": 314,
+        "med_w": 768,
+        "med_h": 1024,
+        "mean_r": 153.6,
+        "mean_g": 154.9,
+        "mean_b": 147.2
+      },
+      "Dried Leaves": {
+        "n": 343,
+        "med_w": 768,
+        "med_h": 1024,
+        "mean_r": 166.8,
+        "mean_g": 162.8,
+        "mean_b": 156.3
+      },
+      "Grassy shoot": {
+        "n": 346,
+        "med_w": 768,
+        "med_h": 1024,
+        "mean_r": 126.0,
+        "mean_g": 123.3,
+        "mean_b": 96.7
+      },
+      "Healthy Leaves": {
+        "n": 430,
+        "med_w": 768,
+        "med_h": 1024,
+        "mean_r": 99.7,
+        "mean_g": 119.2,
+        "mean_b": 96.4
+      },
+      "Pokkah Boeng": {
+        "n": 297,
+        "med_w": 768,
+        "med_h": 1024,
+        "mean_r": 134.3,
+        "mean_g": 143.5,
+        "mean_b": 118.8
+      },
+      "Sett Rot": {
+        "n": 652,
+        "med_w": 768,
+        "med_h": 1024,
+        "mean_r": 128.7,
+        "mean_g": 120.0,
+        "mean_b": 113.3
+      },
+      "Viral Disease": {
+        "n": 663,
+        "med_w": 768,
+        "med_h": 1024,
+        "mean_r": 158.5,
+        "mean_g": 161.3,
+        "mean_b": 156.8
+      },
+      "Yellow Leaf": {
+        "n": 1194,
+        "med_w": 768,
+        "med_h": 1024,
+        "mean_r": 162.8,
+        "mean_g": 160.9,
+        "mean_b": 150.2
+      },
+      "smut": {
+        "n": 316,
+        "med_w": 768,
+        "med_h": 1024,
+        "mean_r": 147.4,
+        "mean_g": 147.0,
+        "mean_b": 136.0
+      }
+    },
+    "D3": {
+      "Healthy": {
+        "n": 522,
+        "med_w": 493,
+        "med_h": 1040,
+        "mean_r": 117.0,
+        "mean_g": 136.3,
+        "mean_b": 94.9
+      },
+      "Mosaic": {
+        "n": 462,
+        "med_w": 780,
+        "med_h": 1040,
+        "mean_r": 127.5,
+        "mean_g": 141.4,
+        "mean_b": 92.4
+      },
+      "RedRot": {
+        "n": 518,
+        "med_w": 493,
+        "med_h": 990,
+        "mean_r": 127.0,
+        "mean_g": 128.6,
+        "mean_b": 103.4
+      },
+      "Rust": {
+        "n": 514,
+        "med_w": 780,
+        "med_h": 1040,
+        "mean_r": 125.0,
+        "mean_g": 128.1,
+        "mean_b": 97.9
+      },
+      "Yellow": {
+        "n": 505,
+        "med_w": 493,
+        "med_h": 1040,
+        "mean_r": 138.4,
+        "mean_g": 139.7,
+        "mean_b": 95.5
+      }
+    }
+  },
+  "p1_models": {
+    "01_a035_r192": {
+      "titulo": "MobileNetV2 α=0.35 @ 192×192",
+      "d1_acc": 87.5,
+      "b1_acc": 21.0,
+      "ece_d1": 2.42,
+      "ece_b1": 44.88,
+      "ece_agg": 24.13,
+      "ood_in_domain": {
+        "auroc_msp": 85.0,
+        "fpr95_msp": 38.33,
+        "auroc_ent": 86.25,
+        "fpr95_ent": 36.11,
+        "auroc_mrg": 84.67,
+        "fpr95_mrg": 38.33
+      },
+      "ood_cross_domain": {
+        "auroc_msp": 52.69,
+        "fpr95_msp": 88.5,
+        "auroc_ent": 52.34,
+        "fpr95_ent": 87.75,
+        "auroc_mrg": 53.44,
+        "fpr95_mrg": 88.5
+      },
+      "ood_aggregated": {
+        "auroc_msp": 68.0,
+        "fpr95_msp": 64.74,
+        "auroc_ent": 68.4,
+        "fpr95_ent": 63.29,
+        "auroc_mrg": 68.24,
+        "fpr95_mrg": 64.74
+      },
+      "b1_per_class": {
+        "Healthy Leaves": {
+          "expected": "Healthy",
+          "n": 100,
+          "correct": 9,
+          "acc_pct": 9.0,
+          "pred_dist": {
+            "RedRot": 60,
+            "BacterialBlights": 14,
+            "Healthy": 9,
+            "Yellow": 11,
+            "Rust": 6
+          }
+        },
+        "BrownRust": {
+          "expected": "Rust",
+          "n": 100,
+          "correct": 7,
+          "acc_pct": 7.0,
+          "pred_dist": {
+            "Yellow": 37,
+            "RedRot": 43,
+            "Healthy": 13,
+            "Rust": 7
+          }
+        },
+        "Viral Disease": {
+          "expected": "Mosaic",
+          "n": 100,
+          "correct": 0,
+          "acc_pct": 0.0,
+          "pred_dist": {
+            "Yellow": 50,
+            "Healthy": 20,
+            "Rust": 5,
+            "RedRot": 21,
+            "BacterialBlights": 4
+          }
+        },
+        "Yellow Leaf": {
+          "expected": "Yellow",
+          "n": 100,
+          "correct": 68,
+          "acc_pct": 68.0,
+          "pred_dist": {
+            "Yellow": 68,
+            "RedRot": 25,
+            "Healthy": 7
+          }
+        }
+      },
+      "d3_split": {
+        "n_all": 230,
+        "acc_all": 93.91,
+        "n_overlap_le6": 230,
+        "acc_overlap_le6": 93.91,
+        "n_unseen_gt6": 0,
+        "acc_unseen_gt6": null
+      }
+    },
+    "02_a050_r192": {
+      "titulo": "MobileNetV2 α=0.50 @ 192×192",
+      "d1_acc": 87.22,
+      "b1_acc": 10.25,
+      "ece_d1": 3.02,
+      "ece_b1": 51.72,
+      "ece_agg": 27.8,
+      "ood_in_domain": {
+        "auroc_msp": 81.64,
+        "fpr95_msp": 49.17,
+        "auroc_ent": 81.46,
+        "fpr95_ent": 47.5,
+        "auroc_mrg": 81.68,
+        "fpr95_mrg": 49.17
+      },
+      "ood_cross_domain": {
+        "auroc_msp": 40.1,
+        "fpr95_msp": 98.5,
+        "auroc_ent": 35.29,
+        "fpr95_ent": 98.0,
+        "auroc_mrg": 43.28,
+        "fpr95_mrg": 98.25
+      },
+      "ood_aggregated": {
+        "auroc_msp": 59.78,
+        "fpr95_msp": 75.13,
+        "auroc_ent": 57.16,
+        "fpr95_ent": 74.08,
+        "auroc_mrg": 61.47,
+        "fpr95_mrg": 75.0
+      },
+      "b1_per_class": {
+        "Healthy Leaves": {
+          "expected": "Healthy",
+          "n": 100,
+          "correct": 16,
+          "acc_pct": 16.0,
+          "pred_dist": {
+            "RedRot": 77,
+            "Healthy": 16,
+            "Rust": 5,
+            "Yellow": 1,
+            "BacterialBlights": 1
+          }
+        },
+        "BrownRust": {
+          "expected": "Rust",
+          "n": 100,
+          "correct": 14,
+          "acc_pct": 14.0,
+          "pred_dist": {
+            "BacterialBlights": 10,
+            "RedRot": 50,
+            "Healthy": 26,
+            "Rust": 14
+          }
+        },
+        "Viral Disease": {
+          "expected": "Mosaic",
+          "n": 100,
+          "correct": 0,
+          "acc_pct": 0.0,
+          "pred_dist": {
+            "Healthy": 74,
+            "Rust": 10,
+            "BacterialBlights": 14,
+            "RedRot": 2
+          }
+        },
+        "Yellow Leaf": {
+          "expected": "Yellow",
+          "n": 100,
+          "correct": 11,
+          "acc_pct": 11.0,
+          "pred_dist": {
+            "BacterialBlights": 17,
+            "RedRot": 35,
+            "Yellow": 11,
+            "Healthy": 32,
+            "Rust": 5
+          }
+        }
+      },
+      "d3_split": {
+        "n_all": 230,
+        "acc_all": 88.26,
+        "n_overlap_le6": 230,
+        "acc_overlap_le6": 88.26,
+        "n_unseen_gt6": 0,
+        "acc_unseen_gt6": null
+      }
+    },
+    "03_a075_r192": {
+      "titulo": "MobileNetV2 α=0.75 @ 192×192",
+      "d1_acc": 86.67,
+      "b1_acc": 11.0,
+      "ece_d1": 2.44,
+      "ece_b1": 51.9,
+      "ece_agg": 27.59,
+      "ood_in_domain": {
+        "auroc_msp": 84.21,
+        "fpr95_msp": 37.78,
+        "auroc_ent": 86.8,
+        "fpr95_ent": 35.83,
+        "auroc_mrg": 82.61,
+        "fpr95_mrg": 39.44
+      },
+      "ood_cross_domain": {
+        "auroc_msp": 45.13,
+        "fpr95_msp": 92.75,
+        "auroc_ent": 42.57,
+        "fpr95_ent": 92.75,
+        "auroc_mrg": 47.01,
+        "fpr95_mrg": 92.5
+      },
+      "ood_aggregated": {
+        "auroc_msp": 63.64,
+        "fpr95_msp": 66.71,
+        "auroc_ent": 63.52,
+        "fpr95_ent": 65.79,
+        "auroc_mrg": 63.87,
+        "fpr95_mrg": 67.37
+      },
+      "b1_per_class": {
+        "Healthy Leaves": {
+          "expected": "Healthy",
+          "n": 100,
+          "correct": 33,
+          "acc_pct": 33.0,
+          "pred_dist": {
+            "Healthy": 33,
+            "RedRot": 47,
+            "BacterialBlights": 13,
+            "Rust": 6,
+            "Yellow": 1
+          }
+        },
+        "BrownRust": {
+          "expected": "Rust",
+          "n": 100,
+          "correct": 8,
+          "acc_pct": 8.0,
+          "pred_dist": {
+            "Healthy": 47,
+            "RedRot": 43,
+            "Rust": 8,
+            "Yellow": 2
+          }
+        },
+        "Viral Disease": {
+          "expected": "Mosaic",
+          "n": 100,
+          "correct": 0,
+          "acc_pct": 0.0,
+          "pred_dist": {
+            "Healthy": 87,
+            "RedRot": 7,
+            "BacterialBlights": 5,
+            "Yellow": 1
+          }
+        },
+        "Yellow Leaf": {
+          "expected": "Yellow",
+          "n": 100,
+          "correct": 3,
+          "acc_pct": 3.0,
+          "pred_dist": {
+            "Healthy": 52,
+            "BacterialBlights": 19,
+            "RedRot": 18,
+            "Rust": 8,
+            "Yellow": 3
+          }
+        }
+      },
+      "d3_split": {
+        "n_all": 230,
+        "acc_all": 91.74,
+        "n_overlap_le6": 230,
+        "acc_overlap_le6": 91.74,
+        "n_unseen_gt6": 0,
+        "acc_unseen_gt6": null
+      }
+    },
+    "04_a035_r224": {
+      "titulo": "MobileNetV2 α=0.35 @ 224×224",
+      "d1_acc": 90.28,
+      "b1_acc": 16.5,
+      "ece_d1": 2.3,
+      "ece_b1": 52.03,
+      "ece_agg": 26.95,
+      "ood_in_domain": {
+        "auroc_msp": 84.19,
+        "fpr95_msp": 42.5,
+        "auroc_ent": 85.7,
+        "fpr95_ent": 43.61,
+        "auroc_mrg": 83.51,
+        "fpr95_mrg": 43.33
+      },
+      "ood_cross_domain": {
+        "auroc_msp": 52.36,
+        "fpr95_msp": 96.25,
+        "auroc_ent": 55.01,
+        "fpr95_ent": 96.5,
+        "auroc_mrg": 51.24,
+        "fpr95_mrg": 96.25
+      },
+      "ood_aggregated": {
+        "auroc_msp": 67.44,
+        "fpr95_msp": 70.79,
+        "auroc_ent": 69.55,
+        "fpr95_ent": 71.45,
+        "auroc_mrg": 66.53,
+        "fpr95_mrg": 71.18
+      },
+      "b1_per_class": {
+        "Healthy Leaves": {
+          "expected": "Healthy",
+          "n": 100,
+          "correct": 7,
+          "acc_pct": 7.0,
+          "pred_dist": {
+            "RedRot": 49,
+            "BacterialBlights": 34,
+            "Healthy": 7,
+            "Rust": 8,
+            "Yellow": 2
+          }
+        },
+        "BrownRust": {
+          "expected": "Rust",
+          "n": 100,
+          "correct": 1,
+          "acc_pct": 1.0,
+          "pred_dist": {
+            "Yellow": 19,
+            "RedRot": 46,
+            "Healthy": 29,
+            "BacterialBlights": 5,
+            "Rust": 1
+          }
+        },
+        "Viral Disease": {
+          "expected": "Mosaic",
+          "n": 100,
+          "correct": 0,
+          "acc_pct": 0.0,
+          "pred_dist": {
+            "Yellow": 24,
+            "Healthy": 53,
+            "RedRot": 16,
+            "BacterialBlights": 7
+          }
+        },
+        "Yellow Leaf": {
+          "expected": "Yellow",
+          "n": 100,
+          "correct": 58,
+          "acc_pct": 58.0,
+          "pred_dist": {
+            "Yellow": 58,
+            "RedRot": 24,
+            "Healthy": 10,
+            "BacterialBlights": 8
+          }
+        }
+      },
+      "d3_split": {
+        "n_all": 230,
+        "acc_all": 94.35,
+        "n_overlap_le6": 230,
+        "acc_overlap_le6": 94.35,
+        "n_unseen_gt6": 0,
+        "acc_unseen_gt6": null
+      }
+    },
+    "05_a050_r224": {
+      "titulo": "MobileNetV2 α=0.50 @ 224×224",
+      "d1_acc": 89.44,
+      "b1_acc": 9.5,
+      "ece_d1": 1.71,
+      "ece_b1": 55.85,
+      "ece_agg": 29.6,
+      "ood_in_domain": {
+        "auroc_msp": 84.26,
+        "fpr95_msp": 43.61,
+        "auroc_ent": 84.82,
+        "fpr95_ent": 39.72,
+        "auroc_mrg": 84.3,
+        "fpr95_mrg": 43.61
+      },
+      "ood_cross_domain": {
+        "auroc_msp": 44.38,
+        "fpr95_msp": 98.0,
+        "auroc_ent": 41.06,
+        "fpr95_ent": 97.5,
+        "auroc_mrg": 47.36,
+        "fpr95_mrg": 98.0
+      },
+      "ood_aggregated": {
+        "auroc_msp": 63.27,
+        "fpr95_msp": 72.24,
+        "auroc_ent": 61.79,
+        "fpr95_ent": 70.13,
+        "auroc_mrg": 64.86,
+        "fpr95_mrg": 72.24
+      },
+      "b1_per_class": {
+        "Healthy Leaves": {
+          "expected": "Healthy",
+          "n": 100,
+          "correct": 12,
+          "acc_pct": 12.0,
+          "pred_dist": {
+            "RedRot": 77,
+            "Healthy": 12,
+            "BacterialBlights": 3,
+            "Rust": 6,
+            "Yellow": 2
+          }
+        },
+        "BrownRust": {
+          "expected": "Rust",
+          "n": 100,
+          "correct": 2,
+          "acc_pct": 2.0,
+          "pred_dist": {
+            "Healthy": 37,
+            "RedRot": 38,
+            "BacterialBlights": 23,
+            "Rust": 2
+          }
+        },
+        "Viral Disease": {
+          "expected": "Mosaic",
+          "n": 100,
+          "correct": 0,
+          "acc_pct": 0.0,
+          "pred_dist": {
+            "Healthy": 79,
+            "BacterialBlights": 21
+          }
+        },
+        "Yellow Leaf": {
+          "expected": "Yellow",
+          "n": 100,
+          "correct": 24,
+          "acc_pct": 24.0,
+          "pred_dist": {
+            "Yellow": 24,
+            "RedRot": 25,
+            "Healthy": 28,
+            "BacterialBlights": 22,
+            "Rust": 1
+          }
+        }
+      },
+      "d3_split": {
+        "n_all": 230,
+        "acc_all": 92.61,
+        "n_overlap_le6": 230,
+        "acc_overlap_le6": 92.61,
+        "n_unseen_gt6": 0,
+        "acc_unseen_gt6": null
+      }
+    },
+    "06_a075_r224": {
+      "titulo": "MobileNetV2 α=0.75 @ 224×224",
+      "d1_acc": 87.5,
+      "b1_acc": 14.0,
+      "ece_d1": 3.74,
+      "ece_b1": 49.45,
+      "ece_agg": 26.49,
+      "ood_in_domain": {
+        "auroc_msp": 86.15,
+        "fpr95_msp": 31.11,
+        "auroc_ent": 88.03,
+        "fpr95_ent": 32.78,
+        "auroc_mrg": 85.16,
+        "fpr95_mrg": 32.78
+      },
+      "ood_cross_domain": {
+        "auroc_msp": 51.18,
+        "fpr95_msp": 90.25,
+        "auroc_ent": 46.45,
+        "fpr95_ent": 92.5,
+        "auroc_mrg": 53.2,
+        "fpr95_mrg": 90.5
+      },
+      "ood_aggregated": {
+        "auroc_msp": 67.75,
+        "fpr95_msp": 62.24,
+        "auroc_ent": 66.15,
+        "fpr95_ent": 64.21,
+        "auroc_mrg": 68.34,
+        "fpr95_mrg": 63.16
+      },
+      "b1_per_class": {
+        "Healthy Leaves": {
+          "expected": "Healthy",
+          "n": 100,
+          "correct": 34,
+          "acc_pct": 34.0,
+          "pred_dist": {
+            "Healthy": 34,
+            "RedRot": 36,
+            "BacterialBlights": 19,
+            "Yellow": 2,
+            "Rust": 9
+          }
+        },
+        "BrownRust": {
+          "expected": "Rust",
+          "n": 100,
+          "correct": 3,
+          "acc_pct": 3.0,
+          "pred_dist": {
+            "Healthy": 52,
+            "RedRot": 42,
+            "Yellow": 2,
+            "Rust": 3,
+            "BacterialBlights": 1
+          }
+        },
+        "Viral Disease": {
+          "expected": "Mosaic",
+          "n": 100,
+          "correct": 0,
+          "acc_pct": 0.0,
+          "pred_dist": {
+            "Healthy": 87,
+            "BacterialBlights": 11,
+            "RedRot": 2
+          }
+        },
+        "Yellow Leaf": {
+          "expected": "Yellow",
+          "n": 100,
+          "correct": 19,
+          "acc_pct": 19.0,
+          "pred_dist": {
+            "Healthy": 53,
+            "RedRot": 16,
+            "Yellow": 19,
+            "Rust": 4,
+            "BacterialBlights": 8
+          }
+        }
+      },
+      "d3_split": {
+        "n_all": 230,
+        "acc_all": 92.17,
+        "n_overlap_le6": 230,
+        "acc_overlap_le6": 92.17,
+        "n_unseen_gt6": 0,
+        "acc_unseen_gt6": null
+      }
+    }
+  }
+}
