@@ -264,8 +264,15 @@ static esp_err_t upload_model_handler(httpd_req_t *req) {
         return ESP_FAIL;
     }
 
+#ifdef USE_ESPDL_BACKEND
+    const char* tmp_path = "/storage/model_mbnet_tmp.espdl";
+    const char* dst_path = "/storage/model_mbnet_int8.espdl";
+    const char* active_rel = "model_mbnet_int8.espdl";
+#else
     const char* tmp_path = "/storage/model_mbnet_tmp.tflite";
     const char* dst_path = "/storage/model_mbnet_int8.tflite";
+    const char* active_rel = "model_mbnet_int8.tflite";
+#endif
     FILE* f = fopen(tmp_path, "wb");
     if (!f) {
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Failed to open LittleFS tmp");
@@ -317,7 +324,7 @@ static esp_err_t upload_model_handler(httpd_req_t *req) {
     int ren_rc = rename(tmp_path, dst_path);
     classifier_unlock();
 
-    if (ren_rc != 0 || !classifier_switch_model("model_mbnet_int8.tflite")) {
+    if (ren_rc != 0 || !classifier_switch_model(active_rel)) {
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Model load failed");
         return ESP_FAIL;
     }
