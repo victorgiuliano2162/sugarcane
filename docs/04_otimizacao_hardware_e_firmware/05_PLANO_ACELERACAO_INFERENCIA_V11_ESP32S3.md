@@ -286,7 +286,7 @@ Preencher esta tabela progressivamente ao final de cada marco/sub-etapa no ESP32
 | **M2** | `MicroProfiler` + tuning de stacks (`M2.3`: `+8,5 KB` SRAM) | **`371,6 ± 0,5 ms`** | **`-8,3%`** | **`138,1 ms`** (`150,1` em `T2`) | **`509,7 ms` (`1,96`)** | **`40,7 KB` (`41.715 B`)** | `Sim` | **`95,00%`** (`MAE 0,0179`) | `87,50%` | **Aprovado (Produção)** |
 | **M3.1** | `v12`: Cabeça enxuta (`1280 → 256/320 ch`, `192×192`) | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *Pendente* |
 | **M3.2** | `v12`: Cabeça enxuta em `160×160` | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *Pendente* |
-| **M4** | PoC `ESP-DL` nativo (Mixed INT8 + 4× INT16, `MULTI_CORE`) | **`164,1 ± 0,3 ms`** | **`-59,5%`** | `138,3 ms` (`150,2` `T2`) | **`302,4 ms` (`3,31`)** | **`65,0 KB`** | `N/A` | **`95,00%`** (`93,33%` Acc) | `—` *(T4 pend.)* | **GO Aprovado ✅** |
+| **M4** | PoC `ESP-DL` nativo (Mixed INT8 + 4× INT16, `MULTI_CORE`) | **`164,2 ± 0,4 ms`** | **`-59,5%`** | `132,0 ms` (`T4`) | **`296,2 ms` (`3,38`)** | **`47,5 KB`** (`T4`) | `N/A` | `95,00%` (`T2`) | `83,06%` (`-4,44 pp`) | **GO p/ `v12` (F32→PPQ)** |
 
 ### 5.2. Perfilamento de CPU e Memória por Task (Suite **T6** — Modo Híbrido)
 

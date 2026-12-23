@@ -1,7 +1,7 @@
 # Relatório da Prova de Conceito (`M4`): Runtime Nativo `ESP-DL` vs. `TFLite Micro + esp-nn` no ESP32-S3
 
 **Data:** `2026-12-23`  
-**Veredito Go / No-Go:** ✅ **GO APROVADO COM FOLGA** (**`2,26×` mais rápido**, **`-55,8%`** na inferência, **`+24,3 KB`** SRAM livre, **`+890 KB`** PSRAM livre, **`-3,0 °C`** mais frio e **`93,33%`** de acurácia em `T2`!)  
+**Veredito Go / No-Go:** 🟡 **GO CONDICIONAL PARA `v12` / NO-GO PARA SUBSTITUIÇÃO DIRETA DA `v11`** — Em velocidade, memória e estabilidade o `ESP-DL` esmagou a meta (**`164,2 ms` = `2,26×` mais rápido**, **`3,38 FPS`**, `0` bytes de vazamento em `1.200` inferências, **`+890 KB` PSRAM**). Porém, no **`T4 P1` (`1.200` imgs)** sob a régua `F0`, a re-quantização PTQ `power-of-2` a partir do `.tflite` causou perda de **`-4,44 pp` em `D1 Top-1`** (`87,50% → 83,06%`), acima da tolerância de `± 1,0 pp` — **confirmando que o `ESP-DL` deve ser adotado junto com a `v12` (exportada diretamente de Float32 + QAT/Mixed-INT16 nativo no `esp-ppq`)**, mantendo o `TFLite Micro` (`M1.3+M2.3`, `87,50%`) como produção estável da `v11`.  
 **Hardware:** Espressif ESP32-S3 N16R8 (`240 MHz`, `Octal PSRAM 80 MHz DDR`, `DCACHE 64 KB / LINE 64 B`, `ASSERTIONS_DISABLE`, `DIO`)  
 **Modelo Avaliado:** Campeão `01` (`MobileNetV2 α=0.35 @ 192×192`, 6 classes `v11`)  
 **Artefatos:** [`scripts/espdl/Dockerfile`](../../scripts/espdl/Dockerfile) · [`scripts/espdl/convert_and_quantize_v11.py`](../../scripts/espdl/convert_and_quantize_v11.py) · [`src/espdl_classifier.cpp`](../../src/espdl_classifier.cpp) · [`07_COMPARATIVO_TFLITE_MICRO_VS_ESP_DL.md`](../04_otimizacao_hardware_e_firmware/07_COMPARATIVO_TFLITE_MICRO_VS_ESP_DL.md)
@@ -36,11 +36,34 @@ Critérios previamente definidos em [`07_COMPARATIVO_TFLITE_MICRO_VS_ESP_DL.md`]
 | Critério | Meta | Medido em Silício (`ESP-DL`) | Status |
 | :--- | :---: | :---: | :-: |
 | **Redução de latência vs. TFLite Micro otimizado** | `>= 25%` (`<= 279 ms`) | **`-55,84%` (`164,08 ms`)** | ✅ **Superado** |
-| **Qualidade (`D1` dentro de `± 1,0 pp`)** | `>= 89,00%` (em `T2`) | **`93,33%`** (`+3,33 pp`, `Match = 95,00%`) | ✅ **Superado** |
-| **Estabilidade e SRAM mínima** | `>= 24 KB`, zero *panics* | **`65,0 KB`**, `160` inferências contínuas sem erro | ✅ **Superado** |
+| **Qualidade (`D1` dentro de `± 1,0 pp`)** | `>= 86,50%` (`T4 P1`, `360` imgs) | `83,06%` (`-4,44 pp` vs `87,50%`; `F1 = 83,02%`, `Yellow = 70,0%`) | ⚠️ **Abaixo da meta** *(dupla quantização PTQ)* |
+| **Estabilidade e SRAM mínima (`1.200` imgs)** | `>= 24 KB`, zero *leaks*/*panics* | **`47,5 KB` (`48.659 B`)**, `PSRAM 4,19 MB` cravada, `0` erros em `1.200` imgs (`554 s`) | ✅ **Superado** |
 | **Reprodutibilidade da conversão** | Pipeline determinístico | Docker `sugarcane-esp-ppq` + `convert_and_quantize_v11.py` | ✅ **Aprovado** |
 
-> **Observação de próximo passo:** o teste de estresse completo **`T4 P1` (`1.200` imagens nos regimes `D1`, `D2-B1`, `D2-B3` sob a régua `F0`)** deve ser executado para formalizar `F1-Macro`, `ECE` e `AUROC OOD` desagregado no `ESP-DL` antes de promovê-lo como ambiente padrão.
+---
+
+## 2.1. Resultado Completo `T4 P1` (`1.200` Imagens em Silício — Régua Científica `F0`)
+
+CSV bruto salvo em [`dados/v11_01_a035_r192_espdl_P1.csv`](dados/v11_01_a035_r192_espdl_P1.csv), executado sobre exatamente o mesmo manifesto de `1.200` imagens de [`dados/v11_01_a035_r192_P1.csv`](dados/v11_01_a035_r192_P1.csv) via [`model_inference_tests/run_evaluation_espdl_p1.py`](../../model_inference_tests/run_evaluation_espdl_p1.py):
+
+| Bloco / Métrica (Régua `F0`) | `TFLite Micro` (`v11_01`, QAT) | **`ESP-DL` (`M4`, PTQ Mixed 4×INT16)** | Δ (`ESP-DL − TFLM`) |
+| :--- | :---: | :---: | :---: |
+| **`D1` Top-1 (`360` imgs Hold-Out)** | **`87,50%`** | `83,06%` | **`-4,44 pp`** |
+| **`D1` F1-Macro** | **`87,56%`** | `83,02%` | **`-4,54 pp`** |
+| **`D1` Recall por classe** (`Bact/Heal/Mos/Red/Rust/Yel`) | `90,0 / 95,0 / 76,7 / 91,7 / 91,7 / 80,0%` | `85,0 / 95,0 / 73,3 / 88,3 / 86,7 / 70,0%` | Pior queda: `Yellow` (`-10,0 pp`) |
+| **`D1` ECE (10 bins)** | **`2,42%`** | `3,30%` | `+0,88 pp` |
+| **`D2-B1` Global (`400` imgs *Cross-Domain*)** | `21,00%` | `14,25%` | `-6,75 pp` |
+| **`D2-B1` por classe** (`Heal/Rust/Viral/Yel`) | `9,0 / 7,0 / 0,0 / 68,0%` | `4,0 / 1,0 / 0,0 / 52,0%` | Mesma assinatura de *domain shift* |
+| **`D3` Sobreposto (`230` imgs, `d ≤ 6` em `D1`)** | `93,91%` | `87,83%` | `-6,08 pp` |
+| **`AUROC OOD` Em-Domínio (`D1 vs D2-B3`, Entropia)** | **`86,25%`** (`FPR95 = 36,11%`) | `83,32%` (`FPR95 = 45,00%`) | `-2,93 pp` |
+| **`AUROC OOD` *Cross-Domain* (`D2-B1 vs D2-B3`, Entropia)** | `52,34%` (`FPR95 = 87,75%`) | `46,80%` (`FPR95 = 90,50%`) | `-5,54 pp` |
+| **Inferência Média (`1.200` imgs)** | `404,79 ± 1,01 ms` *(M0)* / `371,57 ms` *(M1.3)* | **`164,16 ± 0,38 ms`** | **`-55,8%` vs `M1.3` (`2,26×`)** |
+| **Ciclo On-Chip (`Inf + Dec`)** | `544,32 ms` (`1,84 FPS`) | **`296,18 ms` (`3,38 FPS`)** | **`+83,7% FPS`** |
+| **Memória (`SRAM mín.` / `PSRAM livre`, 1.200 imgs)** | `54,2 KB` / `3,30 MB` | **`47,5 KB` (`48.659 B`) / `4,19 MB`** | **Zero *leaks* em 1.200 frames** |
+
+**Causa da diferença de `-4,44 pp` e encaminhamento:**
+- Como o modelo `v11` foi salvo apenas já quantizado em `.tflite` INT8 QAT, a PoC executou uma **dupla quantização** (dequantização dos pesos INT8 → PTQ *power-of-2* no `esp-ppq` com apenas 4 *depthwise* em `INT16`).
+- **Decisão estratégica:** manter **`TFLite Micro` (`M1.3+M2.3`, `371,6 ms`, `87,50%`)** como firmware de produção da `v11` e adotar o **`ESP-DL`** na geração **`v12`** (exportada diretamente de **Float32 → ONNX → `esp-ppq` QAT / Mixed-INT16**), unindo a velocidade de **`~164 ms` (`3,38 FPS`)** com acurácia **`>= 87,5%`**.
 
 ---
 
