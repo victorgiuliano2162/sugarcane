@@ -1,0 +1,20 @@
+{
+  "onnx_parity": {
+    "n": 60,
+    "match_pct": 98.33,
+    "tfl_acc_pct": 91.67,
+    "onnx_acc_pct": 91.67,
+    "mae_mean": 0.005,
+    "mae_max": 0.05227
+  },
+  "esp_ppq_parity": {
+    "n": 60,
+    "espdl_bytes": 514560,
+    "match_tfl_vs_ppq_pct": 91.67,
+    "tfl_acc_pct": 91.67,
+    "ppq_acc_pct": 91.67,
+    "mae_mean": 0.03851,
+    "mae_max": 0.21094
+  },
+  "include_softmax": true
+}

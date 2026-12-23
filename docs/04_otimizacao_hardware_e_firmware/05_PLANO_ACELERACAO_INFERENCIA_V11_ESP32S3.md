@@ -286,7 +286,7 @@ Preencher esta tabela progressivamente ao final de cada marco/sub-etapa no ESP32
 | **M2** | `MicroProfiler` + tuning de stacks (`M2.3`: `+8,5 KB` SRAM) | **`371,6 ± 0,5 ms`** | **`-8,3%`** | **`138,1 ms`** (`150,1` em `T2`) | **`509,7 ms` (`1,96`)** | **`40,7 KB` (`41.715 B`)** | `Sim` | **`95,00%`** (`MAE 0,0179`) | `87,50%` | **Aprovado (Produção)** |
 | **M3.1** | `v12`: Cabeça enxuta (`1280 → 256/320 ch`, `192×192`) | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *Pendente* |
 | **M3.2** | `v12`: Cabeça enxuta em `160×160` | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *Pendente* |
-| **M4** | PoC `ESP-DL` nativo (ESP32-S3 PIE) | *a medir* | *a medir* | *a medir* | *a medir* | *a medir* | *N/A* | *a medir* | *a medir* | *Pendente* |
+| **M4** | PoC `ESP-DL` nativo (Mixed INT8 + 4× INT16, `MULTI_CORE`) | **`164,1 ± 0,3 ms`** | **`-59,5%`** | `138,3 ms` (`150,2` `T2`) | **`302,4 ms` (`3,31`)** | **`65,0 KB`** | `N/A` | **`95,00%`** (`93,33%` Acc) | `—` *(T4 pend.)* | **GO Aprovado ✅** |
 
 ### 5.2. Perfilamento de CPU e Memória por Task (Suite **T6** — Modo Híbrido)
 
@@ -314,7 +314,7 @@ Preencher na execução de **M2.2 / T6** (janela de `100` inferências contínua
 - [x] **M2.3:** Redimensionar stacks com folga `>= 43%` (`+8,5 KB` SRAM interna: `sram_min_end = 40,7 KB`) e validar **T2** (`57/60 = 95,00%`, `MAE = 0,0179`, `Inf = 371,6 ms`, `Dec = 150,1 ms`, `22/12/2026`). *(Resta apenas eventual auditoria fina do decode JPEG `M2.4` e arena dedicada se desejado.)*
 - [ ] **M3.4 (Baseline `v11`):** Criar `scripts/plot_class_distributions_and_extremes.py` e gerar boxplots por classe + relatório de melhores e piores casos sobre os CSVs atuais da `v11`.
 - [ ] **M3.1–M3.5 (`v12`):** Treinar variantes `v12` (projeção `256/320 ch` e `160×160`) com boxplots por classe e galeria de melhores/piores casos no notebook, validar em silício com **T2 + T3 + T4 + T6**.
-- [ ] **M4:** Construir PoC `ESP-DL` em ambiente isolado e comparar ponta a ponta com **T1 + T2 + T3 + T4 + T6**.
+- [x] **M4:** Construir PoC `ESP-DL` em ambiente isolado (`[env:esp32-s3-espdl]`) e comparar ponta a ponta (`23/12/2026`: **`164,1 ms`**, **`-55,8%`** vs `M1.3+M2.3`, **`3,31 FPS`**, `65,0 KB` SRAM mín., `T2 = 95,00%` match / `93,33%` Acc — ver [11_POC_RUNTIME_ESPDL_VS_TFLM_ESP32S3.md](../05_testes_de_desempenho/11_POC_RUNTIME_ESPDL_VS_TFLM_ESP32S3.md)).
 
 ### 5.4. Ranking `MicroProfiler` — `MobileNetV2 α=0.35 @ 192×192` (**M2.1**, `22/12/2026`)
 

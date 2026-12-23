@@ -89,7 +89,8 @@ Este diretório concentra toda a documentação técnica, relatórios de benchma
 | 07 | [07_PLANO_BATERIA_MULTI_DATASET_6MODELOS_V11.md](05_testes_de_desempenho/07_PLANO_BATERIA_MULTI_DATASET_6MODELOS_V11.md) | — | Protocolo experimental da bateria multi-dataset (`D1`/`D2`/`D3`) para os 6 modelos `v11`. |
 | 08 | [08_PARIDADE_SILICIO_PC_VS_ESP32S3_V11.md](05_testes_de_desempenho/08_PARIDADE_SILICIO_PC_VS_ESP32S3_V11.md) | — | Paridade numérica PC (`ai_edge_litert`) ↔ silício ESP32-S3 nos 6 modelos `v11` (60 imgs). |
 | 09 | [09_BENCHMARK_MULTI_DATASET_6MODELOS_V11.md](05_testes_de_desempenho/09_BENCHMARK_MULTI_DATASET_6MODELOS_V11.md) | `dados/v11_0*_P1.csv` | Benchmark consolidado em silício (`P1`, `7.200` inferências reais em 6 modelos `v11`). |
-| 10 | [10_PLANO_TESTES_EM_LOTE_QEMU_ESP32S3.md](05_testes_de_desempenho/10_PLANO_TESTES_EM_LOTE_QEMU_ESP32S3.md) | — | Plano de execução em lote via QEMU (Docker → Kubernetes `Indexed Job`). |
+| 10 | [10_PLANO_TESTES_EM_LOTE_QEMU_ESP32S3.md](05_testes_de_desempenho/10_PLANO_TESTES_EM_LOTE_QEMU_ESP32S3.md) | — | Plano de execução em lote via QEMU (Docker). |
+| 11 | [11_POC_RUNTIME_ESPDL_VS_TFLM_ESP32S3.md](05_testes_de_desempenho/11_POC_RUNTIME_ESPDL_VS_TFLM_ESP32S3.md) | `models/v11/espdl/` | PoC **`ESP-DL` (`M4`)** em silício: **`164,1 ms` (`2,26×`)**, `3,31 FPS`, `93,33%` em `T2` e registro completo dos 4 incidentes. |
 | M12 | [RELATORIO_EXTREMOS_E_BOXPLOTS.md](05_testes_de_desempenho/graficos_v11_baseline/RELATORIO_EXTREMOS_E_BOXPLOTS.md) | `graficos_v11_baseline/` | Boxplots por classe, quantis `P0..P100`, erros `conf ≥ 0,80` e *worst-class* (`v11`). |
 
 ---

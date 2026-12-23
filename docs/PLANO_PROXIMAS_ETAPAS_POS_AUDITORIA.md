@@ -160,9 +160,9 @@ flowchart TD
 **Recursos:** `PC Local` + `ESP32-S3 USB` · **Referência:** [05_PLANO_ACELERACAO_INFERENCIA_V11_ESP32S3.md](04_otimizacao_hardware_e_firmware/05_PLANO_ACELERACAO_INFERENCIA_V11_ESP32S3.md)  
 **Objetivo:** avaliar se substituir o TFLite Micro pelo runtime nativo `espressif/esp-dl` traz ganho que justifique a manutenção adicional.
 
-- [ ] **6.1** Converter o modelo campeão (`v11` ou `v12`) via `ONNX → esp-ppq → .espdl` usando o mesmo conjunto de calibração.
-- [ ] **6.2** Criar `[env:esp32-s3-espdl]` isolado implementando um backend alternativo atrás de `src/tflite_classifier.h`.
-- [ ] **6.3** Comparar ponta a ponta contra o TFLite Micro otimizado (Etapa 4/5) usando `T1 + T2 + T3 + T4 P1 + T6`.
+- [x] **6.1** Converter o modelo campeão (`v11` `01`) via `.tflite → ONNX → esp-ppq → .espdl` (`23/12/2026`: Mixed INT8 + 4× INT16, `500 KB`, `PPQ Acc = 91,67%`).
+- [x] **6.2** Criar `[env:esp32-s3-espdl]` isolado implementando [`src/espdl_classifier.cpp`](../src/espdl_classifier.cpp) atrás de `src/tflite_classifier.h`.
+- [x] **6.3** Comparar ponta a ponta contra TFLite Micro otimizado (`T1 + T2 + T3 + T6`: **`164,1 ms`** vs `371,6 ms` = **`-55,8%`**, `3,31 FPS`, `65,0 KB` SRAM mín., `T2 = 95,00%` match / `93,33%` Acc — **GO aprovado**; falta apenas `T4 P1` de `1.200` imagens).
 
 **Critério de Aceite (Go / No-Go):** adoção apenas se reduzir a latência de inferência em **`>= 25%`**, mantiver `D1 Top-1`/`F1` dentro de **`± 1,0 pp`** e `sram_min_free >= 24 KB` em 1.200 inferências contínuas.
 

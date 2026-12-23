@@ -1,3 +1,4 @@
+#ifndef USE_ESPDL_BACKEND
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -449,3 +450,4 @@ uint32_t classifier_get_last_inference_ms() {
 const char* classifier_get_json_results() {
     return result_json;
 }
+#endif // !USE_ESPDL_BACKEND

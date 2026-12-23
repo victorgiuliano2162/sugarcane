@@ -51,3 +51,6 @@ sdkconfig.local
 sdkconfig.defaults.local
 backups/
 analise-teste/
+models/v11/espdl/test_*
+models/v11/espdl/*.info
+models/v11/espdl/01_model_mbnet_a035_r192_int8.*
