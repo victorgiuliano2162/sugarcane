@@ -341,6 +341,14 @@ int8_t* classifier_get_input_ptr() {
     return input_tensor ? input_tensor->data.int8 : nullptr;
 }
 
+bool classifier_load_input_i8(const int8_t* src, size_t bytes) {
+    if (!input_tensor || !input_tensor->data.int8 || !src || bytes != s_input_bytes) {
+        return false;
+    }
+    memcpy(input_tensor->data.int8, src, bytes);
+    return true;
+}
+
 int classifier_get_input_width() { return s_input_width; }
 int classifier_get_input_height() { return s_input_height; }
 size_t classifier_get_input_bytes() { return s_input_bytes; }

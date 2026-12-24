@@ -217,9 +217,7 @@ void inference_task(void* pvParameters) {
                 bool run_ok = false;
                 if (classifier_lock(10000)) {
                     size_t model_in_bytes = classifier_get_input_bytes();
-                    int8_t* in_ptr = classifier_get_input_ptr();
-                    if (in_ptr && job.tensor_bytes == model_in_bytes) {
-                        memcpy(in_ptr, job.tensor_buf, model_in_bytes);
+                    if (job.tensor_bytes == model_in_bytes && classifier_load_input_i8(job.tensor_buf, model_in_bytes)) {
                         xQueueSend(free_tensor_queue, &job.tensor_buf, portMAX_DELAY);
                         // Inferência acelerada com SIMD + SRAM Scratch + Fork-Join Dual-Core
                         run_ok = classifier_run(job.decode_time_ms, temp);

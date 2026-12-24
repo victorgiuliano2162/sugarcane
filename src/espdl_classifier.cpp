@@ -111,17 +111,18 @@ static bool load_model_locked(const char* rel_path) {
     s_model_size_bytes = (size_t)fsize;
 
     if (s_input_tensor && s_input_tensor->shape.size() >= 4) {
-        // ESP-DL usa NHWC [1, H, W, C]
+        // ESP-DL usa NHWC [1, H, W, C]; o decoder sempre entrega int8_t [H*W*3]
         s_input_height = s_input_tensor->shape[1];
         s_input_width  = s_input_tensor->shape[2];
-        s_input_bytes  = (size_t)s_input_tensor->get_bytes();
+        s_input_bytes  = (size_t)s_input_width * (size_t)s_input_height * 3;
     }
 
     strncpy(s_active_model, rel_path, sizeof(s_active_model) - 1);
     s_active_model[sizeof(s_active_model) - 1] = '\0';
 
-    ESP_LOGI(TAG, "[ESP-DL ATIVO] %s | %dx%dx3 (%u B, exp=%d) | Flash=%u KB | Out dtype=%d exp=%d",
-             s_active_model, s_input_width, s_input_height, (unsigned)s_input_bytes,
+    ESP_LOGI(TAG, "[ESP-DL ATIVO] %s | %dx%dx3 (in_dtype=%d exp=%d) | Flash=%u KB | Out dtype=%d exp=%d",
+             s_active_model, s_input_width, s_input_height,
+             s_input_tensor ? (int)s_input_tensor->dtype : -1,
              s_input_tensor ? (int)s_input_tensor->exponent : 0,
              (unsigned)(s_model_size_bytes / 1024),
              s_output_tensor ? (int)s_output_tensor->dtype : -1,
@@ -145,6 +146,54 @@ bool classifier_switch_model(const char* rel_path) {
 
 int8_t* classifier_get_input_ptr() {
     return s_input_tensor ? (int8_t*)s_input_tensor->get_element_ptr() : nullptr;
+}
+
+bool classifier_load_input_i8(const int8_t* src, size_t bytes) {
+    if (!s_input_tensor || !src || bytes != s_input_bytes) {
+        return false;
+    }
+    if (s_input_tensor->dtype == dl::DATA_TYPE_INT8) {
+        memcpy(s_input_tensor->get_element_ptr(), src, bytes);
+        return true;
+    }
+    if (s_input_tensor->dtype == dl::DATA_TYPE_INT16) {
+        int16_t* dst = (int16_t*)s_input_tensor->get_element_ptr();
+        // src representa x = v * 2^(-7); tensor ESP-DL representa x = q * 2^(exp)
+        // Logo q = v * 2^(-7 - exp).
+        int shift = -7 - (int)s_input_tensor->exponent;
+        if (shift >= 0 && shift < 16) {
+            for (size_t i = 0; i < bytes; i++) {
+                int32_t q = ((int32_t)src[i]) << shift;
+                if (q > 32767) q = 32767;
+                if (q < -32768) q = -32768;
+                dst[i] = (int16_t)q;
+            }
+        } else if (shift < 0 && shift > -16) {
+            int rshift = -shift;
+            for (size_t i = 0; i < bytes; i++) {
+                dst[i] = (int16_t)(((int32_t)src[i]) >> rshift);
+            }
+        } else {
+            float sc = DL_SCALE((int)s_input_tensor->exponent);
+            float inv = (sc > 0.0f) ? (1.0f / (128.0f * sc)) : 0.0f;
+            for (size_t i = 0; i < bytes; i++) {
+                int32_t q = (int32_t)lrintf((float)src[i] * inv);
+                if (q > 32767) q = 32767;
+                if (q < -32768) q = -32768;
+                dst[i] = (int16_t)q;
+            }
+        }
+        return true;
+    }
+    if (s_input_tensor->dtype == dl::DATA_TYPE_FLOAT) {
+        float* dst = (float*)s_input_tensor->get_element_ptr();
+        for (size_t i = 0; i < bytes; i++) {
+            dst[i] = (float)src[i] / 128.0f;
+        }
+        return true;
+    }
+    ESP_LOGE(TAG, "Tipo de entrada ESP-DL nao suportado: %d", (int)s_input_tensor->dtype);
+    return false;
 }
 
 int classifier_get_input_width() { return s_input_width; }

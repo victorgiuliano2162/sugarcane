@@ -16,6 +16,7 @@ bool classifier_lock(uint32_t timeout_ms = 10000);
 void classifier_unlock();
 
 int8_t* classifier_get_input_ptr();
+bool classifier_load_input_i8(const int8_t* src, size_t bytes);
 int classifier_get_input_width();
 int classifier_get_input_height();
 size_t classifier_get_input_bytes();
