@@ -159,7 +159,7 @@ async def run_p1_espdl(host, out_csv, resume=True):
     processed = len(done_keys)
 
     async with websockets.connect(ws_url, max_size=None, ping_interval=None) as ws:
-        await ws.send(json.dumps({"cmd": "benchmark_mode", "enabled": True, "auth_token": v11.AUTH_TOKEN}))
+        await ws.send(json.dumps({"cmd": "benchmark_mode", "enabled": True, "auth_token": v11.AUTH_TOKEN}, separators=(",", ":")))
         _ = await asyncio.wait_for(ws.recv(), timeout=10)
 
         with open(out_csv, "a", newline="", encoding="utf-8") as fp:
@@ -220,7 +220,7 @@ async def run_p1_espdl(host, out_csv, resume=True):
                 ])
                 fp.flush()
 
-        await ws.send(json.dumps({"cmd": "benchmark_mode", "enabled": False, "auth_token": v11.AUTH_TOKEN}))
+        await ws.send(json.dumps({"cmd": "benchmark_mode", "enabled": False, "auth_token": v11.AUTH_TOKEN}, separators=(",", ":")))
 
     wall_s = time.time() - t0_wall
     print(f"\n[T4 ESP-DL] Concluido em {wall_s:.1f} s ({len(manifest)/max(1e-3, wall_s):.2f} img/s wall)")
